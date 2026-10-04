@@ -37,6 +37,7 @@ public class GameManager : MonoBehaviour
     private GameUI _ui;
     private float _elapsed;
     private Coroutine _choreo;
+    private Coroutine _cameraChoreo;
     private Vector3 _lastDeathPos;   // место смерти (continue: чистка зоны + возврат корабля, GDD §10.3.2)
     private float _continueResumedAt = -1f; // _elapsed в момент continue (метрики §8)
     private bool _continueSurvivedLogged;
@@ -153,10 +154,10 @@ public class GameManager : MonoBehaviour
         // Сброс мира тихо (игрок смотрит на уезжающую панель)
         ResetWorld();
         ApplySafeZone(0f); // в меню угроз нет, зона не нужна
-        Coroutine fly = StartCoroutine(_cameraDirector.FlyToMenuRoutine(_config.homeFlyDuration));
+        _cameraChoreo = StartCoroutine(_cameraDirector.FlyToMenuRoutine(_config.homeFlyDuration));
         yield return new WaitForSecondsRealtime(0.25f); // панели уходят 0.25 s
         _ui.ShowStartCascade();
-        yield return fly;
+        yield return _cameraChoreo;
     }
 
     public void BeginRun()
@@ -183,7 +184,7 @@ public class GameManager : MonoBehaviour
         _score.ResetRun();
         _difficultyManager.ResetRun();
         PilotProgressManager.Instance?.ResetRunGrant(); // новый забег — новый XP (§7 ТЗ: перки/XP сбрасываются)
-        TimeFreeze.Unfreeze(); // §0.5: страховка от забега с активным фризом
+        TimeFreeze.ResetForRun(); // новый забег обязан очистить и несинхронизированный внешний фриз
         State = GameState.Playing;
         PlatformServices.Lifecycle.GameplayStart();
         SetBannerVisible(true); // §5: баннер — только живой геймплей
@@ -196,13 +197,13 @@ public class GameManager : MonoBehaviour
         _ship.BeginRun(_ship.transform.position, _difficultyManager.ShipSpeed,
             _config.startAccelerateTime);
 
-        // Rewarded-стартовый щит (§10.1): забег начинается с 1 щита (тот же механический,
-        // что пикап Shield). Флаг ставит GameUI после успешного rewarded.
-        if (_ui != null && _ui.ConsumeStartShield())
-            PickupManager.Instance?.GrantStartShield();
         // Сброс таймеров/пулов — мгновенно, до полёта камеры (видимого «мигания» нет:
         // в кадре только корабль и звёзды).
         ResetWorld();
+        // Щит выдаётся после сброса пикапов, чтобы ResetRun не снял награду.
+        // Флаг ставит GameUI после успешного rewarded; Consume выдаёт его один раз.
+        if (_ui != null && _ui.ConsumeStartShield())
+            PickupManager.Instance?.GrantStartShield();
         // §5: стрельба/спавн угроз/HUD — единое t активации систем (= длительности разгона
         // и полёта камеры), чтобы сейф-зона не разъезжалась с хореографией.
         ApplySafeZone(_config.startSystemsTime);
@@ -221,12 +222,12 @@ public class GameManager : MonoBehaviour
     {
         // Камера: полёт меню → игра; разгон и активация систем — той же длительности,
         // кадр непрерывно движется с t = 0 (никаких «застываний»).
-        Coroutine fly = StartCoroutine(_cameraDirector.FlyToGameRoutine(_config.startFlyDuration));
+        _cameraChoreo = StartCoroutine(_cameraDirector.FlyToGameRoutine(_config.startFlyDuration));
         // §5: HUD fade-in 0.35 s на t = startSystemsTime (конец сейф-зоны = стрельба/спавн)
         _ui.HudIn(_config.startSystemsTime, _config.hudFadeDuration);
         yield return new WaitForSecondsRealtime(_config.startSystemsTime);
         WeaponEnabled = true; // стрельба + конец сейф-зоны: системы активируются синхронно
-        yield return fly;
+        yield return _cameraChoreo;
     }
 
     /// <summary>Попадание по кораблю = смерть (1 HP); щит поглощает 1 удар (GDD §4.6/§10.1).</summary>
@@ -355,7 +356,7 @@ public class GameManager : MonoBehaviour
     private IEnumerator ContinueChoreo()
     {
         // Камера 1.2 s; UI: панель fade-out 0.25 s (уже запущен PlayContinueOut), HUD на t = 0.4 s
-        Coroutine zoom = StartCoroutine(_cameraDirector.ContinueZoomOutRoutine(_config.continueZoomOutDuration));
+        _cameraChoreo = StartCoroutine(_cameraDirector.ContinueZoomOutRoutine(_config.continueZoomOutDuration));
         _ui.PlayContinueOut();
         _ui.HudIn(0.4f, 0.3f);
         _ui.RefreshHud();
@@ -370,7 +371,7 @@ public class GameManager : MonoBehaviour
         WeaponEnabled = true; // continue: стрельба сразу (гейт только для первого старта)
         yield return new WaitForSecondsRealtime(_config.continueUnlockTime);
         InputEnabled = true;
-        yield return zoom;
+        yield return _cameraChoreo;
     }
 
     /// <summary>
@@ -386,6 +387,7 @@ public class GameManager : MonoBehaviour
     private void RestartRun()
     {
         FinalizeRunXp(); // уход с Death-экрана без continue = финальная смерть
+        PilotProgressManager.Instance?.ResetRunGrant();
         StopChoreo();
         _elapsed = 0f;
         _score.ResetRun();
@@ -424,12 +426,12 @@ public class GameManager : MonoBehaviour
     {
         // §6.1: камера 0.6 s EaseOutSoft «место смерти (zoom-in) → стартовый кадр (меню-зум)»,
         // затем дожим зума «меню → игра» до конца безопасной зоны.
-        Coroutine fly = StartCoroutine(_cameraDirector.FlyRestartRoutine(
+        _cameraChoreo = StartCoroutine(_cameraDirector.FlyRestartRoutine(
             _config.restartFlyDuration, _config.restartZoomOutDuration));
         yield return new WaitForSecondsRealtime(unlock);
         InputEnabled = true;
         WeaponEnabled = true; // рестарт: стрельба как раньше — вместе с управлением
-        yield return fly;
+        yield return _cameraChoreo;
     }
 
     public void GoHome()
@@ -497,6 +499,10 @@ public class GameManager : MonoBehaviour
     private void StopChoreo()
     {
         if (_choreo != null) { StopCoroutine(_choreo); _choreo = null; }
+        // Camera routines are started separately from their parent choreography;
+        // stopping only _choreo used to leave two routines writing the camera.
+        if (_cameraChoreo != null) { StopCoroutine(_cameraChoreo); _cameraChoreo = null; }
+        _cameraDirector?.CancelDeathZoom();
     }
 
     private void Update()
@@ -514,6 +520,8 @@ public class GameManager : MonoBehaviour
             _elapsed += Time.deltaTime;
             _difficultyManager.Tick(Time.deltaTime);
             _ship.SetSpeed(_difficultyManager.ShipSpeed);
+            // Следующий пересечённый порог открывается после выбора предыдущего.
+            if (!TimeFreeze.Frozen) PerkManager.Instance?.CheckThreshold(_score.Score);
 
             // Метрики §8 (GDD_DeathScreen_Continue): survived_10s — один раз за продолжение
             if (_continueResumedAt >= 0f && !_continueSurvivedLogged &&

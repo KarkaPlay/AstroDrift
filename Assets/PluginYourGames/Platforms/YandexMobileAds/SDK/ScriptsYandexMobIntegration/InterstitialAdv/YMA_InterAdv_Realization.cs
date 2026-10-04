@@ -1,4 +1,5 @@
-﻿#if InterstitialAdv_yg
+﻿#if YandexMobileAdsPlatform_yg
+#if InterstitialAdv_yg
 namespace YG
 {
     public partial class PlatformYG2 : IPlatformsYG2
@@ -7,4 +8,5 @@ namespace YG
         public void LoadInterAdv() => YMA_MainThread.Instance.interAdv.RequestInterstitial();
     }
 }
+#endif
 #endif

@@ -39,6 +39,7 @@ namespace ItchIO.Editor
         private const string ExpectedPlatform = "EmptyWebGL";
         private const string MobAdsDefine = "YandexMobileAdsPlatform_yg";
         private const string YandexGamesDefine = "YandexGamesPlatform_yg";
+        private const string EmptyWebGLDefine = "EmptyWebGLPlatform_yg";
 
         public int callbackOrder => -999;
 
@@ -100,6 +101,14 @@ namespace ItchIO.Editor
                     "на вебе и остановка игры после загрузки.\n" +
                     "Переключи платформу: Assets/PluginYourGames/Resources/SettingsYG2.asset → Basic.platform = " +
                     "Assets/PluginYourGames/Platforms/EmptyWebGL/EmptyWebGL.asset, дождись рекомпиляции.");
+            }
+
+            if (!HasDefine(defines, EmptyWebGLDefine) || !HasDefine(defines, "Metrica_yg"))
+            {
+                throw new BuildFailedException(
+                    "[ItchBuildGuard] Для PluginYG не включены EmptyWebGLPlatform_yg и/или Metrica_yg.\n" +
+                    "Активируй профиль ItchIO, выполни Tools/AstroDrift/Platform/Prepare Active Build Profile, " +
+                    "дождись компиляции и повтори проверку.");
             }
 
             var platform = InfoYG.Inst()?.Basic?.platform;

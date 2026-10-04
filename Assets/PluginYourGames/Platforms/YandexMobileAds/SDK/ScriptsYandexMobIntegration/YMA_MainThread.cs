@@ -1,4 +1,5 @@
-﻿namespace YG
+﻿#if YandexMobileAdsPlatform_yg
+namespace YG
 {
     using UnityEngine;
 
@@ -56,3 +57,4 @@
         }
     }
 }
+#endif

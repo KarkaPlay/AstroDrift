@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
@@ -13,6 +15,8 @@ public class ShipController : MonoBehaviour
 {
     [SerializeField] private GameConfig config;
 
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
     private Rigidbody2D _rb;
     private CircleCollider2D _collider;
     private Renderer _renderer; // базовый тип: подходит и SpriteRenderer (v1.10), и MeshRenderer
@@ -25,7 +29,25 @@ public class ShipController : MonoBehaviour
     private float _invulnTimer;
     private bool _dead;
 
+    // ——— Меню-гашение корабля (экраны «НАСТРОЙКИ» / «ПРОКАЧКА») ———
+    // Корабль — объект МИРА: каскад экранов (дети StartPanel) его не достаёт, поэтому
+    // гасится он здесь, а экраны лишь задают цель по времени (SetMenuVisual).
+    // Цвет — per-renderer через MaterialPropertyBlock (_Color), тем же приёмом, что
+    // MaterialProvider.SetColor: материал НЕ клонируется и НЕ подменяется.
+    // _renderer.enabled НЕ трогается: Kill() и мигание неуязвимости работают как раньше.
+    private readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
+    private readonly List<Color> _trailStart = new List<Color>();
+    private readonly List<Color> _trailEnd = new List<Color>();
+    private MaterialPropertyBlock _mpb;
+    private Color _visualBaseColor = Color.white;
+    private bool _visualCaptured;
+    private Coroutine _menuFade;
+    private float _menuAlpha = 1f;
+
     public bool IsDead => _dead;
+
+    /// <summary>Текущая альфа меню-гашения (1 = корабль полностью виден). Диагностика/проверки.</summary>
+    public float MenuAlpha => _menuAlpha;
 
     /// <summary>Ссылка на сущность корабля в игровом мире (синглтон-доступ для спавнеров).</summary>
     public static ShipController Instance { get; private set; }
@@ -55,11 +77,115 @@ public class ShipController : MonoBehaviour
 
         // ux4-4: TrailRenderer.autodestruct убивал дочерний Trail-объект после смерти
         // (трейл дорисовывался → Destroy) — после рестарта след пропадал навсегда.
+        // Здесь же кэшируются трейлы и их авторские цвета: меню-гашение обязано увести след
+        // вместе с корпусом, а возврат — вернуть ровно авторские значения.
         foreach (var trail in GetComponentsInChildren<TrailRenderer>(true))
         {
             trail.autodestruct = false;
             trail.emitting = false;
+            _trails.Add(trail);
+            _trailStart.Add(trail.startColor);
+            _trailEnd.Add(trail.endColor);
         }
+        CaptureVisualBaseColor();
+    }
+
+    // ————————————— меню-гашение корабля —————————————
+
+    /// <summary>
+    /// Увести (target 0) или вернуть (target 1) корабль при открытии/закрытии экранов меню.
+    /// Время unscaled, кривые — UiAnim (уход EaseInQuick, возврат EaseOutSoft) — как у слайда меню.
+    /// Идемпотентно: повторный вызов перезапускает анимацию от текущей альфы.
+    /// </summary>
+    /// <param name="delay">Пауза перед стартом (для синхронизации с возвратом меню).</param>
+    public void SetMenuVisual(float target, float dur, float delay = 0f)
+    {
+        target = Mathf.Clamp01(target);
+        if (_menuFade != null) { StopCoroutine(_menuFade); _menuFade = null; }
+        CaptureVisualBaseColor();
+        dur = Mathf.Max(0f, dur);
+        delay = Mathf.Max(0f, delay);
+        if (dur <= 0f && delay <= 0f) { ApplyMenuAlpha(target); return; }
+        _menuFade = StartCoroutine(MenuVisualRoutine(target, dur, delay));
+    }
+
+    /// <summary>
+    /// ЛИК-СТРАХОВКА: безусловный мгновенный возврат к полной непрозрачности.
+    /// Зовётся на ВСЕХ выходах из меню-гашения — закрытие экрана, старт забега
+    /// (BeginRun), смена состояния в GameUI. Игрок не должен начать забег с прозрачным кораблём.
+    /// </summary>
+    public void ForceMenuVisualRestore() => SetMenuVisual(1f, 0f);
+
+    private IEnumerator MenuVisualRoutine(float target, float dur, float delay)
+    {
+        if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
+        float from = _menuAlpha;
+        // Уход быстрее возврата — та же логика, что у уходов UI (UiAnim).
+        AnimationCurve curve = target < from ? UiAnim.EaseInQuick : UiAnim.EaseOutSoft;
+        float t = 0f;
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = curve.Evaluate(Mathf.Clamp01(t / dur));
+            ApplyMenuAlpha(Mathf.LerpUnclamped(from, target, k));
+            yield return null;
+        }
+        ApplyMenuAlpha(target);
+        _menuFade = null;
+    }
+
+    /// <summary>Применить альфу: _Color в MPB + альфа трейлов. _renderer.enabled не трогаем.</summary>
+    private void ApplyMenuAlpha(float alpha)
+    {
+        _menuAlpha = Mathf.Clamp01(alpha);
+
+        if (_renderer != null)
+        {
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(_mpb);
+            var c = _visualBaseColor;
+            c.a = _visualBaseColor.a * _menuAlpha;
+            _mpb.SetColor(ColorId, c);
+            _renderer.SetPropertyBlock(_mpb);
+        }
+
+        // Трейл — ДОЧЕРНИЙ объект: при alpha → 0 он обязан погаснуть, иначе за «невидимым»
+        // кораблём остаётся видимый след. emitting возвращаем только ЖИВОМУ кораблю:
+        // мёртвый (Kill) не должен испускать след из скрытой позиции.
+        bool emitting = _menuAlpha > 0.01f && !_dead;
+        for (int i = 0; i < _trails.Count; i++)
+        {
+            var trail = _trails[i];
+            if (trail == null) continue;
+            trail.startColor = WithAlpha(_trailStart[i], _menuAlpha);
+            trail.endColor = WithAlpha(_trailEnd[i], _menuAlpha);
+            trail.emitting = emitting;
+        }
+    }
+
+    /// <summary>Авторский цвет визуала: MPB (если он уже ставился) → материал → белый.
+    /// Без этого GetColor вернул бы (0,0,0,0) на пустом MPB и корабль стал бы чёрным.</summary>
+    private void CaptureVisualBaseColor()
+    {
+        if (_visualCaptured || _renderer == null) return;
+        _visualCaptured = true;
+
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _renderer.GetPropertyBlock(_mpb);
+        if (!_mpb.isEmpty && _mpb.HasProperty(ColorId)) { _visualBaseColor = _mpb.GetColor(ColorId); return; }
+
+        var mat = _renderer.sharedMaterial;
+        _visualBaseColor = mat != null && mat.HasProperty(ColorId) ? mat.GetColor(ColorId) : Color.white;
+    }
+
+    private static Color WithAlpha(Color c, float alpha) { c.a *= alpha; return c; }
+
+    /// <summary>Корабль выключили посреди меню-гашения — корутина умрёт на текущем значении.
+    /// Прозрачность не должна переживать сам объект: возвращаем полную непрозрачность.</summary>
+    private void OnDisable()
+    {
+        if (_menuFade != null) { StopCoroutine(_menuFade); _menuFade = null; }
+        ForceMenuVisualRestore();
     }
 
     /// <summary>Инициализация, когда конфиг назначается кодом (Bootstrap).</summary>
@@ -86,6 +212,10 @@ public class ShipController : MonoBehaviour
         transform.position = startPos;
         transform.rotation = Quaternion.identity; // нос вверх
         _dead = false;
+        // ЛИК-СТРАХОВКА (главный вход): любой забег/рестарт/continue/вход в меню начинается
+        // с НЕПРОЗРАЧНОГО кораблём. BeginRun — единственная точка всех GameState.Playing,
+        // поэтому прозрачность не может переехать из открытого экрана в геймплей.
+        ForceMenuVisualRestore();
         // ux4-R2 (фикс №1): страховка от остаточной инерции — кинематическое тело
         // движется по velocity; после смерти/дрейфа в меню оно обязано стоять.
         _rb.linearVelocity = Vector2.zero;
@@ -95,9 +225,10 @@ public class ShipController : MonoBehaviour
         // коллайдер, BeginRun их не возвращал; autodestruct (ux4-4) к тому же
         // уничтожал сам Trail-объект. Восстанавливаем всё явно + очищаем
         // Points-очередь, чтобы не тянулись линии от старых (до-смертных) позиций.
-        // Trail — ДОЧЕРНИЙ объект корабля: ищем через GetComponentsInChildren(true).
-        foreach (var trail in GetComponentsInChildren<TrailRenderer>(true))
+        // Кэш собран в Awake — здесь только состояние.
+        foreach (var trail in _trails)
         {
+            if (trail == null) continue;
             trail.gameObject.SetActive(true);
             trail.enabled = true;
             trail.Clear();
@@ -105,6 +236,9 @@ public class ShipController : MonoBehaviour
         }
         _collider.enabled = true;
         _renderer.enabled = true;
+        // Цвета трейлов/корпуса — по текущей меню-альфе. ForceMenuVisualRestore выше
+        // гарантирует alpha=1 перед каждым новым забегом.
+        ApplyMenuAlpha(_menuAlpha);
 
         // Стартовая неуязвимость с миганием убрана (решение владельца: корабль не мигает
         // при старте/рестарте). Мигает ТОЛЬКО неуязвимость после continue — её ставит

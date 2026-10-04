@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Спавнер астероидов (GDD §4.3): таймер спавна, выбор размера (доля крупных),
-/// расположение за экраном (60% в передней полусфере), проверка OverlapCircle
-/// (мин. дистанция 2.5), лимит 15, первый астероид на 3-й секунде по курсу.
+/// расположение за экраном (конус по курсу из GameConfig), проверка OverlapCircle,
+/// общий лимит для родителей и осколков, безопасный первый астероид по курсу.
 /// </summary>
 public class AsteroidSpawner : MonoBehaviour
 {
@@ -37,9 +37,20 @@ public class AsteroidSpawner : MonoBehaviour
         _mediumPool = CreatePool(AsteroidSize.Medium, poolParent);
         _smallPool = CreatePool(AsteroidSize.Small, poolParent);
 
-        GameEvents.AsteroidDestroyed += OnAsteroidDestroyed;
-        GameEvents.AsteroidDespawned += OnAsteroidDespawned;
-        GameEvents.Combo += OnAsteroidCombo;
+        GameEvents.SpawnAsteroid += OnSpawnAsteroid;
+    }
+
+    private void OnDestroy()
+    {
+        GameEvents.SpawnAsteroid -= OnSpawnAsteroid;
+    }
+
+    // Дети используют тот же лимит, что обычный спавн. Родитель уже освобождён.
+    // При заполненном поле создаём только детей, для которых есть место.
+    private void OnSpawnAsteroid(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angular)
+    {
+        if (_activeCount >= config.maxAsteroids) return;
+        SpawnAt(size, pos, dir, speed, angular);
     }
 
     private ObjectPool CreatePool(AsteroidSize size, Transform parent)
@@ -54,6 +65,7 @@ public class AsteroidSpawner : MonoBehaviour
             go.name = "Asteroid_" + size;
             var ast = go.GetComponent<Asteroid>();
             ast.Init(config);
+            ast.Returned += OnAsteroidReturned;
             return ast;
         }, parent, prewarm);
     }
@@ -68,9 +80,7 @@ public class AsteroidSpawner : MonoBehaviour
         }
     }
 
-    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size) => _activeCount--;
-    private void OnAsteroidDespawned(Vector3 pos) => _activeCount--;
-    private void OnAsteroidCombo(Vector3 pos) => _activeCount--; // астероид уничтожен комбо (без очков)
+    private void OnAsteroidReturned(Asteroid asteroid) => _activeCount = Mathf.Max(0, _activeCount - 1);
 
     /// <summary>
     /// Continue-чистка зоны (GDD_DeathScreen_Continue §5.2/§10.5): гасим астероиды
@@ -108,7 +118,7 @@ public class AsteroidSpawner : MonoBehaviour
         // Безопасная зона (ArtDirection §5/§6): первые 1.6 s старта / 0.6 s рестарта — пустота.
         if (_elapsed < _safeZone) return;
 
-        // Первый астероид: 3-я секунда, прямо по курсу (GDD §6 «риски»)
+        // Первый астероид по курсу, после задержки и окончания безопасной зоны.
         if (!_firstSpawned && _elapsed >= config.firstAsteroidDelay)
         {
             _firstSpawned = true;
@@ -135,7 +145,8 @@ public class AsteroidSpawner : MonoBehaviour
         Vector2 camPos = cam.transform.position;
         Vector2 spawnPos = ScreenBounds.PointOutside(cam, camPos, forward, config.asteroidSpawnMargin);
         if (Physics2D.OverlapCircle(spawnPos, config.minSpawnDistance) != null) return;
-        SpawnAt(AsteroidSize.Medium, spawnPos, forward);
+        float speed = Random.Range(difficulty.AsteroidSpeedMinAt(_elapsed), difficulty.AsteroidSpeedMaxAt(_elapsed));
+        SpawnAt(AsteroidSize.Medium, spawnPos, DirectionFrom(spawnPos, shipPos), speed);
     }
 
     private void TrySpawn()
@@ -153,7 +164,7 @@ public class AsteroidSpawner : MonoBehaviour
 
         Vector2 spawnPos = PickSpawnPosition();
         if (spawnPos == Vector2.zero) return; // не нашли свободную точку
-        Vector2 dir = DirectionFrom(shipPos, spawnPos);
+        Vector2 dir = DirectionFrom(spawnPos, shipPos);
 
         SpawnAt(size, spawnPos, dir.normalized, speed);
     }
@@ -166,16 +177,17 @@ public class AsteroidSpawner : MonoBehaviour
         // Адаптив (любой аспект): PointOutside гарантирует «за рамкой» и по узкой,
         // и по широкой оси (полуширина = ortho·aspect), включая диагонали.
         Vector2 camPos = cam.transform.position;
-        Vector2 ship = shipPos;
         for (int attempt = 0; attempt < 12; attempt++)
         {
-            // 60% спавна в передней полусфере (GDD §4.3)
-            bool front = Random.value < 0.6f;
+            // Концентрация потока перед носом; остальной поток — полный случайный круг.
+            bool front = Random.value < config.asteroidFrontBias;
             Vector2 dir;
             if (front)
             {
-                float baseAngle = Mathf.Atan2(ship.y, ship.x) * Mathf.Rad2Deg; // forward корабля
-                float spread = 50f;
+                Vector2 forward = ShipController.Instance != null
+                    ? (Vector2)ShipController.Instance.transform.up : Vector2.up;
+                float baseAngle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
+                float spread = config.asteroidFrontHalfAngle;
                 dir = AngleToVector(baseAngle + Random.Range(-spread, spread));
             }
             else
@@ -197,10 +209,10 @@ public class AsteroidSpawner : MonoBehaviour
         return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
     }
 
-    private void SpawnAt(AsteroidSize size, Vector2 pos, Vector2 dir, float speed = 0f)
+    private void SpawnAt(AsteroidSize size, Vector2 pos, Vector2 dir, float speed = 0f, float angular = 0f)
     {
         if (speed <= 0f) speed = Random.Range(0.5f, 2f);
-        float angular = Random.Range(20f, 90f);
+        if (angular <= 0f) angular = Random.Range(20f, 90f);
         var pool = PoolFor(size);
         var asteroid = pool.Get() as Asteroid;
         asteroid.Spawn(size, pos, dir, speed, angular);

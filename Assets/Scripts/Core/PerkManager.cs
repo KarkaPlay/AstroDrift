@@ -53,15 +53,16 @@ public class PerkManager : MonoBehaviour
         _freeRerollsLeft = config != null ? Mathf.Max(0, config.freeRerollsPerRun) : 1;
     }
 
-    /// <summary>Порог по индексу; после конца массива — последний + (последняя разница + 1000), GDD §6.</summary>
+    /// <summary>После конца массива каждый следующий интервал растёт на 1000, GDD §6.</summary>
     private int ThresholdAt(int index)
     {
         int[] t = gameConfig != null ? gameConfig.levelUpScoreThresholds : null;
         if (t == null || t.Length == 0) return int.MaxValue;
         if (index < t.Length) return t[index];
-        int lastDiff = Mathf.Max(1000, t[t.Length - 1] - t[t.Length - 2]);
-        int extra = index - t.Length + 1;
-        return t[t.Length - 1] + extra * (lastDiff + 1000);
+        long lastDiff = t.Length > 1 ? System.Math.Max(1000L, (long)t[t.Length - 1] - t[t.Length - 2]) : 1000L;
+        long extra = (long)index - t.Length + 1;
+        long threshold = t[t.Length - 1] + extra * lastDiff + 1000L * extra * (extra + 1) / 2;
+        return (int)System.Math.Min(int.MaxValue, threshold);
     }
 
     private int NextThresholdValue()
@@ -95,7 +96,8 @@ public class PerkManager : MonoBehaviour
 
     /// <summary>
     /// Проверка порога — ТОЛЬКО в состоянии Playing (GameManager.Update). Не в slow-mo
-    /// смерти, не во время фриза. Два порога за кадр невозможны (мин. разница 1000).
+    /// смерти, не во время фриза. Pending удерживает очередь до выбора; GameManager
+    /// проверяет накопленные очки снова на следующем кадре после выбора.
     /// </summary>
     public void CheckThreshold(int score)
     {

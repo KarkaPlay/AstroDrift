@@ -23,4 +23,15 @@ public static class TimeFreeze
         Frozen = false;
         Time.timeScale = 1f;
     }
+
+    /// <summary>
+    /// Новый забег всегда стартует с нормальным временем. В отличие от Unfreeze,
+    /// этот сброс также снимает внешний/устаревший timeScale=0, выставленный без
+    /// синхронного обновления флага Frozen (например, платформенным SDK).
+    /// </summary>
+    public static void ResetForRun()
+    {
+        Frozen = false;
+        Time.timeScale = 1f;
+    }
 }

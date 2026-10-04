@@ -12,10 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c401355bce8d5403b9f1359cbab14493, type: 3}
   m_Name: PickupConfig
   m_EditorClassIdentifier: Assembly-CSharp::PickupConfig
-  pickupLifetime: 6
+  pickupLifetime: 8
   pickupBlinkLastSeconds: 2
   pickupRadius: 0.35
   maxActiveEffects: 2
+  maxRapidFireStacks: 2
+  maxSpreadShotStacks: 3
+  maxShieldCharges: 3
+  rapidFireIntervalMultiplier: 0.5
+  minimumFireInterval: 0.08
+  spreadHalfAnglePerAdditionalStack: 7.5
   maxPickupsOnGround: 4
   pickups:
   - type: 0
@@ -44,12 +50,12 @@ MonoBehaviour:
       m_FallbackState: 0
       m_WaitForCompletion: 0
       m_LocalVariables: []
-    duration: 5
-    dropChanceAsteroid: 0.06
+    duration: 7
+    dropChanceAsteroid: 0.08
     dropChanceMissile: 0
     color: {r: 1, g: 0.84313726, b: 0, a: 1}
-    unlockedByDefault: 0
-    unlockPilotLevel: 4
+    unlockedByDefault: 1
+    unlockPilotLevel: 0
   - type: 2
     name:
       m_TableReference:

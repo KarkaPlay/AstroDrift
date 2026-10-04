@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DifficultyConfig
   phases:
   - time: 0
-    shipSpeed: 5
-    asteroidSpawnRate: 1
+    shipSpeed: 3.2
+    asteroidSpawnRate: 1.28
     bigAsteroidChance: 0
-    asteroidSpeedMin: 0.8
-    asteroidSpeedMax: 1.8
+    asteroidSpeedMin: 0.45
+    asteroidSpeedMax: 1
     missileInterval: 15
     missileSpeed: 7.5
     missileTurnRate: 35
@@ -29,11 +29,11 @@ MonoBehaviour:
     dronesPerWave: 0
     turretCount: 0
   - time: 30
-    shipSpeed: 5.5
-    asteroidSpawnRate: 1.2
+    shipSpeed: 3.6
+    asteroidSpawnRate: 1.51
     bigAsteroidChance: 0.15
-    asteroidSpeedMin: 1
-    asteroidSpeedMax: 2.2
+    asteroidSpeedMin: 0.58
+    asteroidSpeedMax: 1.3
     missileInterval: 11
     missileSpeed: 7.7
     missileTurnRate: 40
@@ -44,11 +44,11 @@ MonoBehaviour:
     dronesPerWave: 0
     turretCount: 0
   - time: 60
-    shipSpeed: 6
-    asteroidSpawnRate: 1.4
+    shipSpeed: 4.1
+    asteroidSpawnRate: 1.74
     bigAsteroidChance: 0.25
-    asteroidSpeedMin: 1.2
-    asteroidSpeedMax: 2.7
+    asteroidSpeedMin: 0.75
+    asteroidSpeedMax: 1.7
     missileInterval: 9
     missileSpeed: 7.9
     missileTurnRate: 45
@@ -59,11 +59,11 @@ MonoBehaviour:
     dronesPerWave: 3
     turretCount: 0
   - time: 120
-    shipSpeed: 6.5
-    asteroidSpawnRate: 1.6
+    shipSpeed: 4.9
+    asteroidSpawnRate: 2.2
     bigAsteroidChance: 0.35
-    asteroidSpeedMin: 1.4
-    asteroidSpeedMax: 3.2
+    asteroidSpeedMin: 1.05
+    asteroidSpeedMax: 2.4
     missileInterval: 7
     missileSpeed: 8.2
     missileTurnRate: 52
@@ -74,11 +74,11 @@ MonoBehaviour:
     dronesPerWave: 4
     turretCount: 1
   - time: 180
-    shipSpeed: 7
-    asteroidSpawnRate: 1.8
+    shipSpeed: 5.8
+    asteroidSpawnRate: 2.4
     bigAsteroidChance: 0.4
-    asteroidSpeedMin: 1.6
-    asteroidSpeedMax: 3.7
+    asteroidSpeedMin: 1.35
+    asteroidSpeedMax: 3.1
     missileInterval: 5
     missileSpeed: 8.5
     missileTurnRate: 60
@@ -90,7 +90,7 @@ MonoBehaviour:
     turretCount: 2
   - time: 300
     shipSpeed: 7.5
-    asteroidSpawnRate: 1.8
+    asteroidSpawnRate: 2.4
     bigAsteroidChance: 0.45
     asteroidSpeedMin: 1.8
     asteroidSpeedMax: 4.2

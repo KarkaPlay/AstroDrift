@@ -38,7 +38,7 @@ MonoBehaviour:
     type: 3
     id: Skin_Ship_Diamond
     implementedInWave1: 0
-  - pilotLevel: 4
+  - pilotLevel: 0
     type: 1
     id: SpreadShot
     implementedInWave1: 1

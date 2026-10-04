@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.Localization.Settings;
 
 /// <summary>
 /// Единая точка доступа к типографике. Шрифт берётся из NamedStyle
@@ -39,7 +38,7 @@ public static class Typography
     {
         get
         {
-            var locale = LocalizationSettings.SelectedLocale;
+            var locale = LanguageService.CurrentLocale;
             return locale != null ? locale.Identifier.Code : null;
         }
     }

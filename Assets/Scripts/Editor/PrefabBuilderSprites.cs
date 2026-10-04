@@ -63,6 +63,16 @@ public class PrefabBuilderSprites : ScriptableObject
 
     [Tooltip("Иконка на красной кнопке сброса прогресса. Пусто — используется settingsIcon")]
     public Sprite resetIcon;
+
+    [Header("Прокачка — Build Upgrade Prefabs (необязательные: пусто → берётся barSprite)")]
+    [Tooltip("Фон узла уровня и числового чипа «+N» на экране «ПРОКАЧКА». Пусто — используется barSprite")]
+    public Sprite upgradeNodeSprite;
+
+    [Tooltip("Сегмент-коннектор между узлами уровня (фон и заливка прогресса). Пусто — используется barSprite")]
+    public Sprite upgradeConnectorSprite;
+
+    [Tooltip("Фон карты награды. Пусто — используется cardBg")]
+    public Sprite upgradeCardBg;
 }
 
 /// <summary>

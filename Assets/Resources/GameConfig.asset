@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cee1b6797469942d3855a4b9bf686c95, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::GameConfig
-  shipSpeed: 5
+  shipSpeed: 3.2
   shipAngularSpeed: 180
   shipRadius: 0.4
   shipInvulnerableTime: 0.5
@@ -48,6 +48,8 @@ MonoBehaviour:
   firstAsteroidDelay: 1
   minSpawnDistance: 2.5
   maxAsteroids: 15
+  asteroidFrontBias: 0.8
+  asteroidFrontHalfAngle: 25
   hitFlashTime: 0.03
   hitShakeAmplitude: 0.05
   hitShakeDuration: 0.04
@@ -63,7 +65,7 @@ MonoBehaviour:
   smallAsteroidScore: 10
   mediumAsteroidScore: 25
   largeAsteroidScore: 50
-  levelUpScoreThresholds: e8030000c409000088130000401f0000e02e000068420000d859000030750000
+  levelUpScoreThresholds: c800000058020000dc05000088130000401f0000e02e000068420000d859000030750000
   startShieldDailyRewarded: 1
   startShieldUnlockPilotLevel: 8
   deathSlowmoScale: 0.3

@@ -28,6 +28,9 @@ public static class AstroDriftSceneSetup
     /// <summary>Префабы оверлея перк-левелапа (AstroDrift → Build LevelUp Prefabs).</summary>
     private const string LevelUpPrefabFolder = "Assets/Prefabs/LevelUp";
 
+    /// <summary>Префабы экрана «ПРОКАЧКА» (AstroDrift → Build Upgrade Prefabs).</summary>
+    private const string UpgradePrefabFolder = "Assets/Prefabs/Upgrade";
+
     /// <summary>Префаб экрана смерти (AstroDrift → Build Death Prefab, GDD_DeathScreen_v3 §2).</summary>
     private const string DeathPrefabFolder = "Assets/Prefabs/Death";
 
@@ -79,12 +82,31 @@ public static class AstroDriftSceneSetup
         // и каждый повторный прогон плодил копии. Ищем по трансформу (находит и неактивные) + чистим старые дубли.
         PruneDuplicates(hudGo.transform, "Btn_Pause");
 
+        // The prefab owns score, combo and perk progress. Remove the old score row when
+        // that canonical view is present so repeated scene setup cannot revive it.
+        var scoreHudView = FindInHierarchy(hudGo.transform, "ScoreHudPanel")?.GetComponent<ScoreHudPanelView>();
+        if (scoreHudView != null)
+        {
+            var legacyScorePanel = hudGo.transform.Find("Score");
+            if (legacyScorePanel != null)
+            {
+                Object.DestroyImmediate(legacyScorePanel.gameObject);
+                log.Append("legacy Hud/Score удалён; ");
+            }
+
+            // Only the direct old HUD multiplier is obsolete. The replacement
+            // multiplier lives under ScoreHudPanel and remains untouched.
+            var legacyCombo = hudGo.transform.Find("ComboChip");
+            if (legacyCombo != null && !legacyCombo.IsChildOf(scoreHudView.transform))
+            {
+                Object.DestroyImmediate(legacyCombo.gameObject);
+                log.Append("legacy Hud/ComboChip удалён; ");
+            }
+        }
+
         // ——— HUD: прогресс до следующего перка (GDD §15.3) ———
         // HUD НЕ проходит ClearChildren (геймплейный) → только find-or-create, иначе дубли при повторном прогоне.
-        // РЕГРЕССИЯ, которую чиним: раньше здесь создавался второй, legacy-бар
-        // Hud/PerkProgressBarBg на y = −172, а канонический бар живёт в группе Hud/Score.
-        // В сцене оказывались ДВА бара перка, и GameUI.perkProgressBarFill указывал на мёртвый.
-        // Нода удаляется из сцены и БОЛЬШЕ НЕ СОЗДАЁТСЯ здесь — иначе вернулась бы на следующем прогоне.
+        // При наличии prefab view старый HUD-прогресс больше не создаётся.
         var legacyPerkBar = hudGo.transform.Find("PerkProgressBarBg");
         if (legacyPerkBar != null)
         {
@@ -92,27 +114,42 @@ public static class AstroDriftSceneSetup
             log.Append("legacy Hud/PerkProgressBarBg удалён; ");
         }
 
-        var perkBarBgGo = FindInHierarchy(hudGo.transform, "PerkProgressBarBg");
-        if (perkBarBgGo == null)
+        GameObject perkBarBgGo = scoreHudView == null
+            ? FindInHierarchy(hudGo.transform, "PerkProgressBarBg")
+            : null;
+        if (scoreHudView == null && perkBarBgGo == null)
         {
             var perkBarBg = NewPanel(hudGo.transform, "PerkProgressBarBg", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -172f), new Vector2(360f, 8f));
             perkBarBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
             perkBarBgGo = perkBarBg;
         }
-        // Фон бара перка — только визуал: тапы должен ловить Btn_TapToPlay под ним.
-        perkBarBgGo.GetComponent<Image>().raycastTarget = false;
-        var perkFillImg = FindInHierarchy(perkBarBgGo.transform, "PerkProgressBarFill")?.GetComponent<Image>();
-        if (perkFillImg == null) perkFillImg = MakeFill(perkBarBgGo.transform, "PerkProgressBarFill", Palette.XpBar);
-        perkFillImg.raycastTarget = false; // заливка тоже не ловит raycast
+        Image perkFillImg = scoreHudView != null ? scoreHudView.ProgressFill : null;
+        if (scoreHudView == null)
+        {
+            // Фон бара перка — только визуал: тапы должен ловить Btn_TapToPlay под ним.
+            perkBarBgGo.GetComponent<Image>().raycastTarget = false;
+            perkFillImg = FindInHierarchy(perkBarBgGo.transform, "PerkProgressBarFill")?.GetComponent<Image>();
+            if (perkFillImg == null) perkFillImg = MakeFill(perkBarBgGo.transform, "PerkProgressBarFill", Palette.XpBar);
+            perkFillImg.raycastTarget = false; // заливка тоже не ловит raycast
+        }
 
-        // Счёт и чип комбо лежат под Hud/Score (VerticalLayoutGroup), а не в корне HUD:
-        // transform.Find("ScoreText") от корня их НЕ находит — счёт молча оставался нулём.
-        var scoreT = FindInHierarchy(hudGo.transform, "ScoreText")?.GetComponent<TextMeshProUGUI>();
-        var comboChipT = FindInHierarchy(hudGo.transform, "ComboChip")?.GetComponent<TextMeshProUGUI>();
+        var scoreT = scoreHudView != null
+            ? scoreHudView.ScoreText
+            : FindInHierarchy(hudGo.transform, "ScoreText")?.GetComponent<TextMeshProUGUI>();
+        var comboChipT = scoreHudView != null
+            ? scoreHudView.MultiplierText
+            : FindInHierarchy(hudGo.transform, "ComboChip")?.GetComponent<TextMeshProUGUI>();
+        if (scoreHudView != null)
+        {
+            // The prefab is the visual source of truth. Scene setup only reconnects its data refs.
+            log.Append("ScoreHudPanel prefab instance preserved; ");
+        }
         if (scoreT == null) Debug.LogError("AstroDrift SceneSetup: не найден HUD-счёт (Hud/Score/ScoreText) — scoreText останется пустым.");
         if (perkFillImg == null) Debug.LogError("AstroDrift SceneSetup: не найдена заливка бара перка (PerkProgressBarFill).");
 
-        var pauseBtnGo = hudGo.transform.Find("Btn_Pause")?.gameObject;
+        var pauseBtnGo = scoreHudView != null && scoreHudView.PauseButton != null
+            ? scoreHudView.PauseButton.gameObject
+            : FindInHierarchy(hudGo.transform, "Btn_Pause");
         if (pauseBtnGo == null)
         {
             pauseBtnGo = NewPanel(hudGo.transform, "Btn_Pause", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-70f, -70f), new Vector2(64f, 64f));
@@ -370,6 +407,61 @@ public static class AstroDriftSceneSetup
         else if (settingsBtnUi == null)
             Debug.LogWarning("AstroDrift SceneSetup: не найдена кнопка «НАСТРОЙКИ» (MenuButton_Settings) — экран настроек не откроется.");
 
+        // ——— UpgradePanel (экран «ПРОКАЧКА»): инстанс UpgradePanel.prefab sibling под Canvas ———
+        // Ровно тот же приём, что у SettingsPanel выше: UpgradeScreen уводит детей StartPanel
+        // как соседнего меню, поэтому экран обязан быть отдельным sibling над меню, а не его ребёнком.
+        var upgradePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(UpgradePrefabFolder + "/UpgradePanel.prefab");
+        GameObject upgradeGo = FindSceneObject("UpgradePanel");
+        if (upgradePrefab == null)
+        {
+            Debug.LogError("AstroDrift SceneSetup: не найден " + UpgradePrefabFolder + "/UpgradePanel.prefab — экран «ПРОКАЧКА» не собран (AstroDrift → Build Upgrade Prefabs).");
+            log.Append("UpgradePanel.prefab MISSING; ");
+        }
+        else if (upgradeGo == null || PrefabUtility.GetPrefabInstanceHandle(upgradeGo) == null)
+        {
+            if (upgradeGo != null) Object.DestroyImmediate(upgradeGo); // распакованная/старая — заменяем инстансом
+            upgradeGo = (GameObject)PrefabUtility.InstantiatePrefab(upgradePrefab, canvas.transform);
+            upgradeGo.name = "UpgradePanel";
+            log.Append("UpgradePanel: инстанс префаба создан; ");
+        }
+        else log.Append("UpgradePanel: инстанс уже есть; ");
+
+        UpgradeScreen upgradeScreen = null;
+        if (upgradeGo != null)
+        {
+            upgradeGo.transform.SetParent(canvas.transform, false);
+            var urt = upgradeGo.GetComponent<RectTransform>();
+            urt.anchorMin = Vector2.zero; urt.anchorMax = Vector2.one;
+            urt.pivot = new Vector2(0.5f, 0.5f);
+            urt.offsetMin = urt.offsetMax = Vector2.zero;
+            upgradeGo.transform.SetAsLastSibling(); // topmost среди Canvas sibling-панелей
+            upgradeScreen = upgradeGo.GetComponent<UpgradeScreen>();
+            if (upgradeScreen == null) upgradeScreen = upgradeGo.AddComponent<UpgradeScreen>();
+            // menuRoot — сценовая ссылка (в префабе её быть не может)
+            var upgradeSo = new SerializedObject(upgradeScreen);
+            var upgradeMenuProp = upgradeSo.FindProperty("menuRoot");
+            if (upgradeMenuProp != null) upgradeMenuProp.objectReferenceValue = startGo;
+            upgradeSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(upgradeScreen);
+            // §8: сохранённый экран неактивен (UpgradeScreen.Show активирует его первым делом)
+            EnsureCanvasGroup(upgradeGo, visible: false);
+        }
+
+        // «ПРОКАЧКА» открывает UpgradeScreen (MenuAction.OpenUpgrade), а не панель-заглушку GameUI.
+        var upgradeBtnUi = menuUpgradeBtn != null ? menuUpgradeBtn.GetComponent<MenuButtonUI>() : null;
+        if (upgradeBtnUi != null && upgradeScreen != null)
+        {
+            var ubSo = new SerializedObject(upgradeBtnUi);
+            var uActProp = ubSo.FindProperty("action");
+            if (uActProp != null) uActProp.enumValueIndex = 2; // MenuAction.OpenUpgrade
+            var uTgtProp = ubSo.FindProperty("targetUpgradeScreen");
+            if (uTgtProp != null) uTgtProp.objectReferenceValue = upgradeScreen;
+            ubSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(upgradeBtnUi);
+        }
+        else if (upgradeBtnUi == null)
+            Debug.LogWarning("AstroDrift SceneSetup: у кнопки «ПРОКАЧКА» нет MenuButtonUI — экран «ПРОКАЧКА» не откроется.");
+
         var shieldRt = shieldGo.GetComponent<RectTransform>();
         shieldRt.anchoredPosition = new Vector2(0f, -34f); // ниже ряда кнопок (низ меню)
         var shieldBtn = shieldGo.GetComponent<Button>();
@@ -519,10 +611,12 @@ public static class AstroDriftSceneSetup
         SetRef(so, "menuButtonsRow", menuRowRt, log);
         SetRef(so, "menuUpgradeBtn", menuUpgradeBtn, log);
         SetRef(so, "settingsPanel", settingsScreen, log);
+        SetRef(so, "upgradePanel", upgradeScreen, log);
         SetRef(so, "ctaText", ctaT, log);
         SetRef(so, "tapToPlayBtn", tapBtn, log);
         SetRef(so, "scoreText", scoreT, log);
         SetRef(so, "comboChip", comboChipT, log);
+        SetRef(so, "scoreHudPanel", scoreHudView, log);
         SetRef(so, "deathScore", deathScoreT, log);
         SetRef(so, "deathBest", deathBestT, log);
         SetRef(so, "continueBtn", continueBtn, log);
@@ -575,6 +669,43 @@ public static class AstroDriftSceneSetup
             if (!kept) { kept = true; continue; }
             Object.DestroyImmediate(c.gameObject);
         }
+    }
+
+    /// <summary>READ-ONLY проверка проводки кнопок нижнего меню (Настройки / Прокачка / Магазин):
+    /// у кнопки с action != None обязана быть живая ссылка на экран. Ничего не пишет и не сохраняет —
+    /// ручная раскладка меню не трогается (SetupSceneUI в этом файле отключён именно из-за авто-записи).
+    /// Запуск вручную: AstroDriftSceneSetup.ValidateMenuWiring().
+    /// Инцидент 2026-09-23: override targetUpgradeScreen на инстансе StartPanel.prefab остался null —
+    /// клик «ПРОКАЧКА» молча ничего не делал.</summary>
+    public static void ValidateMenuWiring()
+    {
+        var buttons = Object.FindObjectsByType<MenuButtonUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (buttons.Length == 0)
+        {
+            Debug.LogError("AstroDrift SceneSetup: в сцене нет ни одной MenuButtonUI — нижнее меню не работает.");
+            return;
+        }
+
+        var problems = new System.Text.StringBuilder();
+        foreach (var b in buttons)
+        {
+            var so = new SerializedObject(b);
+            string id = so.FindProperty("id").stringValue;
+            var action = (MenuButtonUI.MenuAction)so.FindProperty("action").enumValueIndex;
+            var settingsTarget = so.FindProperty("targetScreen").objectReferenceValue;
+            var upgradeTarget = so.FindProperty("targetUpgradeScreen").objectReferenceValue;
+
+            if (action == MenuButtonUI.MenuAction.OpenSettings && settingsTarget == null)
+                problems.Append("\n• «").Append(id).Append("» (action=OpenSettings): targetScreen = null");
+            else if (action == MenuButtonUI.MenuAction.OpenUpgrade && upgradeTarget == null)
+                problems.Append("\n• «").Append(id).Append("» (action=OpenUpgrade): targetUpgradeScreen = null");
+        }
+
+        if (problems.Length > 0)
+            Debug.LogError("AstroDrift SceneSetup: кнопки меню настроены неверно — клик не откроет экран. "
+                + "Ссылки на инстансах префабов задаются override'ом в сцене Game." + problems);
+        else
+            Debug.Log("AstroDrift SceneSetup: проводка кнопок меню в порядке (" + buttons.Length + " шт.).");
     }
 
     /// <summary>Поиск сценового объекта по имени, ВКЛЮЧАЯ неактивные (§8: скрытые панели

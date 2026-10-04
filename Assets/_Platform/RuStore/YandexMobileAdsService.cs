@@ -20,19 +20,21 @@ using YG;
 /// </summary>
 public class YandexMobileAdsService : MonoBehaviour, IAdsService
 {
-    private const string RewardId = "continue";
     private const float InterstitialOpenWatchdog = 4f; // плагин молча не открыл рекламу → не вешаем «Домой»
-    private const float RewardedShowWatchdog = 3f;     // YMA молча не показал (ad == null) → не вешаем mute и «Продолжить»
+    private const float RewardedShowWatchdog = 30f;    // даём YMA время открыть показ; молчаливый отказ завершится без награды
+    private const float RewardedRetryCooldown = 15f;
 
     public event Action InterstitialClosed;
 
     // В Яндексе нет честного «загружен ли rewarded»: оцениваем готовность по SDK/занятости показа.
     // Если реклама не загрузится — YG2 пришлёт onErrorRewardedAdv и onResult(false).
-    public bool IsRewardedReady => YG2.isSDKEnabled && !YG2.nowAdsShow && !_rewardedShowing;
+    public bool IsRewardedReady => YG2.isSDKEnabled && !YG2.nowAdsShow && !_rewarded.IsPending &&
+                                   !_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble);
 
     private bool _interShowing, _interOpened;
-    private bool _rewardedShowing, _rewarded, _rewardedOpened;
-    private Action<bool> _onRewardedResult;
+    private bool _rewardedOpened;
+    private int _rewardAttempt;
+    private readonly RewardedAdCompletion _rewarded = new RewardedAdCompletion();
     private Coroutine _watchdog, _rewardWatchdog;
 
     // Баннер: запрошенная играем видимость хранится отдельно от применённой к SDK —
@@ -126,58 +128,73 @@ public class YandexMobileAdsService : MonoBehaviour, IAdsService
     public void ShowRewarded(Action<bool> onResult)
     {
         if (onResult == null) return;
-        if (!YG2.isSDKEnabled || YG2.nowAdsShow || _rewardedShowing)
+        if (!YG2.isSDKEnabled || YG2.nowAdsShow || _rewarded.IsPending ||
+            _rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
         {
             Debug.Log("[YandexAds] Rewarded: SDK не готов / реклама уже идёт — onResult(false).");
             onResult(false);
             return;
         }
 
-        _rewardedShowing = true;
-        _rewarded = false;
+        string rewardId = "continue-" + (++_rewardAttempt);
+        _rewarded.Begin(rewardId, onResult);
         _rewardedOpened = false;
-        _onRewardedResult = onResult;
         Debug.Log("[YandexAds] Показ rewarded…");
-        YG2.RewardedAdvShow(RewardId);
-
-        // YMA-реализация при недогруженной рекламе выходит молча, без колбэков
-        // (ShowRewardedAd: rewardedAd == null && !autoLoad → return). Без watchdog
-        // AdsFlow никогда не снимет mute и кнопка «Продолжить» повиснет навсегда.
         _rewardWatchdog = StartCoroutine(RewardedWatchdogRoutine());
+        try
+        {
+            YG2.RewardedAdvShow(rewardId);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[YandexAds] Не удалось вызвать rewarded: " + ex.Message);
+            OnRewardedClosed();
+        }
     }
 
     private IEnumerator RewardedWatchdogRoutine()
     {
         yield return new WaitForSecondsRealtime(RewardedShowWatchdog);
-        if (_rewardedShowing && !_rewardedOpened)
+        if (_rewarded.IsPending && !_rewardedOpened)
         {
-            Debug.LogWarning("[YandexAds] Rewarded не открылся за 3 с — считаем неудачей (без награды).");
-            OnRewardedClosed();
+            Debug.LogWarning("[YandexAds] Rewarded не открылся за 30 с — считаем неудачей (без награды).");
+            _rewarded.QuarantineFor(Time.realtimeSinceStartupAsDouble, RewardedRetryCooldown);
+            CompleteRewardedRequest();
         }
     }
 
-    private void OnRewardedOpened() => _rewardedOpened = true;
+    private void OnRewardedOpened()
+    {
+        if (!_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+            _rewardedOpened = true;
+    }
 
     private void OnReward(string id)
     {
         // Награда приходит ДО закрытия — только копим флаг.
-        if (_rewardedShowing && id == RewardId)
+        if (_rewarded.RegisterReward(id))
         {
-            _rewarded = true;
             Debug.Log("[YandexAds] Rewarded: награда получена.");
         }
     }
 
     private void OnRewardedClosed()
     {
-        if (!_rewardedShowing) return; // колбэк строго один раз
-        _rewardedShowing = false;
+        if (_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+        {
+            _rewarded.ReleaseQuarantine(); // поздний close/error завершил предыдущий PluginYG request
+            return;
+        }
+        CompleteRewardedRequest();
+    }
+
+    private void CompleteRewardedRequest()
+    {
+        if (!_rewarded.IsPending) return; // колбэк строго один раз
         if (_rewardWatchdog != null) StopCoroutine(_rewardWatchdog);
         _rewardWatchdog = null;
-        var cb = _onRewardedResult;
-        _onRewardedResult = null;
-        Debug.Log($"[YandexAds] Rewarded результат: {(_rewarded ? "НАГРАДА выдана" : "без награды/ошибка")}.");
-        cb?.Invoke(_rewarded);
+        bool rewarded = _rewarded.Complete();
+        Debug.Log($"[YandexAds] Rewarded результат: {(rewarded ? "НАГРАДА выдана" : "без награды/ошибка")}.");
     }
 
     // ——— Баннер (модуль BannerAdv плагина; на мобильной интеграции YMA — sticky) ———

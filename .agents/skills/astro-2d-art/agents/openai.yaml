@@ -1,0 +1,4 @@
+interface:
+  display_name: "AstroDrift — 2D арт и UI/UX"
+  short_description: "Визуальный стиль, 2D ассеты и игровой UI/UX AstroDrift."
+  default_prompt: "Используй $astro-2d-art. Подготовь визуал и UI/UX AstroDrift с ассетами для Unity."

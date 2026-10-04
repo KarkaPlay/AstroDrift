@@ -22,6 +22,9 @@ public class PilotProgressManager : MonoBehaviour
 
     public int Xp { get; private set; }
     public int PilotLevel { get; private set; }
+    public int RunStartXp { get; private set; }
+    public int RunXpEarned => _grantedRunXp;
+    public event System.Action OnRunStarted;
 
     /// <summary>newLevel, unlocked записи дерева этого уровня (только уровень, не весь XP).</summary>
     public event System.Action<int, UnlockEntry[]> OnPilotLevelUp;
@@ -40,6 +43,7 @@ public class PilotProgressManager : MonoBehaviour
         config = cfg;
         Xp = PlatformServices.Save.GetInt(XpKey, 0); // гейт совместимости: нет ключа → XP = 0, уровень = 0
         PilotLevel = LevelFromXp(Xp);
+        RunStartXp = Xp;
     }
 
     private void Awake()
@@ -98,7 +102,14 @@ public class PilotProgressManager : MonoBehaviour
     }
 
     /// <summary>Сброс конвертации забега (новый забег — вызывается из GameManager.BeginRun).</summary>
-    public void ResetRunGrant() => _grantedRunXp = 0;
+    public void ResetRunGrant()
+    {
+        _grantedRunXp = 0;
+        RunStartXp = Xp;
+        LastRunXp = 0;
+        LevelBeforeLastRun = PilotLevel;
+        OnRunStarted?.Invoke();
+    }
 
     /// <summary>
     /// «Сбросить прогресс» (кнопка экрана настроек): обнуляет ТОЛЬКО пилотский XP.
@@ -109,9 +120,7 @@ public class PilotProgressManager : MonoBehaviour
     {
         Xp = 0;
         PilotLevel = 0;
-        _grantedRunXp = 0;
-        LastRunXp = 0;
-        LevelBeforeLastRun = 0;
+        ResetRunGrant();
         PlatformServices.Save.SetInt(XpKey, 0);
         PlatformServices.Save.Flush();
         ApplyResetToConsumers();

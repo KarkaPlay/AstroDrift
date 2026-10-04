@@ -1,4 +1,5 @@
-﻿#if InterstitialAdv_yg
+﻿#if YandexMobileAdsPlatform_yg
+#if InterstitialAdv_yg
 namespace YG
 {
     using System;
@@ -114,4 +115,6 @@ namespace YG
         #endregion
     }
 }
+#endif
+
 #endif

@@ -1,3 +1,4 @@
+#if YandexMobileAdsPlatform_yg
 #if RewardedAdv_yg
 namespace YG
 {
@@ -13,6 +14,7 @@ namespace YG
         private RewardedAd rewardedAd;
         private bool isLoading;
         private bool showAfterLoad;
+        private string pendingShowRewardId;
 
         public void Setup()
         {
@@ -24,7 +26,7 @@ namespace YG
             RequestAd(false);
         }
 
-        private void RequestAd(bool showAfterLoad)
+        private void RequestAd(bool showAfterLoad, string rewardId = null)
         {
             string adUnitId = YG2.infoYG.common.yandexMobAdsTestingMode
                 ? "demo-rewarded-yandex"
@@ -39,6 +41,8 @@ namespace YG
             }
 
             this.showAfterLoad |= showAfterLoad;
+            if (showAfterLoad)
+                pendingShowRewardId = rewardId;
 
             if (isLoading)
                 return;
@@ -49,19 +53,27 @@ namespace YG
 
         public void ShowRewardedAd()
         {
+            ShowRewardedAd(YGInsides.currentRewardID);
+        }
+
+        public void ShowRewardedAd(string rewardId)
+        {
             if (rewardedAd == null)
             {
                 if (YG2.infoYG.common.yandexMobAutoLoadAds)
-                    RequestAd(true);
+                    RequestAd(true, rewardId);
+                else
+                    YGInsides.ErrorRewardedAdv(); // PluginYG's old path returned silently and stranded the request
 
                 return;
             }
 
+            string requestRewardId = rewardId;
             rewardedAd.OnAdClicked += HandleAdClicked;
             rewardedAd.OnAdShown += HandleAdShown;
             rewardedAd.OnAdFailedToShow += HandleAdFailedToShow;
             rewardedAd.OnAdDismissed += HandleAdDismissed;
-            rewardedAd.OnRewarded += HandleRewarded;
+            rewardedAd.OnRewarded += (sender, args) => YGInsides.RewardAdv(requestRewardId);
 
             rewardedAd.Show();
         }
@@ -77,7 +89,9 @@ namespace YG
             if (showAfterLoad)
             {
                 showAfterLoad = false;
-                ShowRewardedAd();
+                string rewardId = pendingShowRewardId;
+                pendingShowRewardId = null;
+                ShowRewardedAd(rewardId);
             }
         }
 
@@ -90,8 +104,6 @@ namespace YG
         private void HandleAdClicked(object sender, EventArgs args) => YG2.optionalPlatform.onClickedRewardedAdv?.Invoke();
 
         private void HandleAdShown(object sender, EventArgs args) => YGInsides.OpenRewardedAdv();
-
-        public void HandleRewarded(object sender, Reward args) => YGInsides.RewardAdv();
 
         private void HandleAdDismissed(object sender, EventArgs args)
         {
@@ -117,4 +129,6 @@ namespace YG
         #endregion
     }
 }
+#endif
+
 #endif

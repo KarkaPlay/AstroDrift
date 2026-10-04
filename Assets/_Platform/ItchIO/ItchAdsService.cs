@@ -5,14 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Реклама на itch.io: политика «рекламы нет».
 ///
-/// Отличие от NullAdsService (заглушка редактора): здесь НЕТ фейк-показа и фейк-награды.
-/// NullAdsService.IsRewardedReady == true, а ShowRewarded через 2 с выдаёт награду —
-/// в шипнутой WebGL-сборке это значило бы, что ad-gated кнопки («Продолжить» на Death-экране,
-/// «Реролл» перков) видны и награды выдаются без рекламы. На itch это запрещено.
-///
-/// Следствие (осознанное): ad-gated кнопки не показываются — IsRewardedReady == false,
-/// ShowRewarded синхронно отдаёт false, ShowInterstitial возвращает false (переход мгновенный,
-/// аудио не глушится, т.к. AdsFlow выходит до SetMuted при false). Баннеры — no-op с логом.
+/// Показов нет, но продуктовые награды остаются доступны на itch: кнопка даёт награду
+/// напрямую через этот store-specific policy без SDK. Interstitial/banner всегда no-op.
 /// </summary>
 public sealed class ItchAdsService : IAdsService
 {
@@ -20,7 +14,7 @@ public sealed class ItchAdsService : IAdsService
     public event Action InterstitialClosed;
 #pragma warning restore CS0067
 
-    public bool IsRewardedReady => false;
+    public bool IsRewardedReady => true;
 
     public bool ShowInterstitial()
     {
@@ -30,8 +24,8 @@ public sealed class ItchAdsService : IAdsService
 
     public void ShowRewarded(Action<bool> onResult)
     {
-        Debug.Log("[Platform] itch.io: rewarded отключён — награда не выдаётся.");
-        onResult?.Invoke(false);
+        Debug.Log("[Platform] itch.io: рекламы нет, rewarded-награда выдана по store policy.");
+        onResult?.Invoke(true);
     }
 
     public void ShowBanner() => Debug.Log("[Platform] itch.io: баннеры отключены (ShowBanner).");

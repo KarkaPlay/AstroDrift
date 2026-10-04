@@ -1,4 +1,5 @@
-﻿#if BannerAdv_yg
+﻿#if YandexMobileAdsPlatform_yg
+#if BannerAdv_yg
 namespace YG
 {
     public partial class PlatformYG2 : IPlatformsYG2
@@ -9,4 +10,5 @@ namespace YG
         public void DestroyBanner() => YMA_MainThread.Instance.bannerAdv.DestroyBanner();
     }
 }
+#endif
 #endif

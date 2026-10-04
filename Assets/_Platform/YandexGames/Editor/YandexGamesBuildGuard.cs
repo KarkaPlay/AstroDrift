@@ -29,6 +29,10 @@ namespace YandexGames.Editor
         private const string ForeignPlatformDefine = "YandexMobileAdsPlatform_yg";
         private const string EmptyWebGLDefine = "EmptyWebGLPlatform_yg";
         private const string ExpectedPlatform = "YandexGames";
+        private static readonly string[] RequiredPluginDefines =
+        {
+            "YandexGamesPlatform_yg", "RewardedAdv_yg", "InterstitialAdv_yg", "StickyAdv_yg", "Storage_yg"
+        };
 
         public int callbackOrder => -999;
 
@@ -72,6 +76,17 @@ namespace YandexGames.Editor
                     "Перед сборкой ЯИ: Assets/PluginYourGames/Resources/SettingsYG2.asset → Basic.platform = " +
                     "Assets/PluginYourGames/Platforms/YandexGames/YandexGames.asset, дождаться рекомпиляции, " +
                     "затем вернуть YandexMobileAds перед сборкой RuStore.");
+            }
+
+            foreach (string required in RequiredPluginDefines)
+            {
+                if (!HasDefine(defines, required))
+                {
+                    throw new BuildFailedException(
+                        $"[YandexGamesBuildGuard] Для PluginYG не включён обязательный define '{required}'.\n" +
+                        "Активируй профиль YandexGames, выполни Tools/AstroDrift/Platform/Prepare Active Build Profile, " +
+                        "дождись компиляции и повтори проверку. Профильные STORE defines не переключают PluginYG platform/modules.");
+                }
             }
 
             var platform = YG.InfoYG.Inst()?.Basic?.platform;

@@ -59,24 +59,25 @@ public static class AstroDriftLocalizationSetup
         ("continue_caption", "Вернитесь в игру и сохраните свой прогресс", "Return to the game and keep your progress"),
         // Переезд на главный экран (§7): «+Y XP» над LevelCard, капшн уровня в LevelCard.
         ("xp_gain", "+{0} XP", "+{0} XP"),
+        ("run_level_up", "НОВЫЙ УРОВЕНЬ {0}", "LEVEL {0} REACHED"),
         ("level_up_line", "УРОВЕНЬ {0} → {1}", "LEVEL {0} → {1}"),
 
         // Названия перков (GDD §15.2)
-        ("perk_bullet_speed_title", "СКОРОСТЬ ПУЛЬ+", "BULLET SPEED+"),
+        ("perk_bullet_speed_title", "УСКОРИТЕЛЬ СНАРЯДОВ", "PROJECTILE ACCELERATOR"),
         ("perk_bullet_speed_desc", "Скорость снарядов +20%", "Bullet speed +20%"),
-        ("perk_fire_rate_title", "ТЕМП СТРЕЛЬБЫ+", "FIRE RATE+"),
+        ("perk_fire_rate_title", "ИМПУЛЬСНЫЙ КОНДЕНСАТОР", "PULSE CAPACITOR"),
         ("perk_fire_rate_desc", "Интервал стрельбы −15%", "Fire interval −15%"),
-        ("perk_turn_speed_title", "ПОВОРОТЛИВОСТЬ+", "TURN SPEED+"),
+        ("perk_turn_speed_title", "ПОВОРОТНИКИ", "TURN SIGNALS"),
         ("perk_turn_speed_desc", "Скорость поворота +25%", "Turn speed +25%"),
-        ("perk_combo_ext_title", "КОМБО+", "COMBO EXTENSION"),
+        ("perk_combo_ext_title", "КОМБО-БУФЕР", "COMBO BUFFER"),
         ("perk_combo_ext_desc", "Окно комбо +2 сек", "Combo window +2 sec"),
-        ("perk_bigger_bullets_title", "КРУПНЫЕ ПУЛИ", "BIGGER BULLETS"),
+        ("perk_bigger_bullets_title", "КАЛИБРАТОР СТВОЛА", "BARREL CALIBRATOR"),
         ("perk_bigger_bullets_desc", "Радиус пуль +50%", "Bullet radius +50%"),
-        ("perk_score_mult_title", "ОЧКИ+", "SCORE MULTIPLIER+"),
+        ("perk_score_mult_title", "ТАКТИЧЕСКИЙ ВЫЧИСЛИТЕЛЬ", "TACTICAL SCORING COMPUTER"),
         ("perk_score_mult_desc", "Очки за убийство +25%", "Kill score +25%"),
-        ("perk_missile_jammer_title", "ГЛУШИТЕЛЬ РАКЕТ", "MISSILE JAMMER"),
+        ("perk_missile_jammer_title", "ПОМЕХОГЕНЕРАТОР", "MISSILE ECM"),
         ("perk_missile_jammer_desc", "Скорость поворота ракет −40%", "Missile turn rate −40%"),
-        ("perk_piercing_title", "ПРОБИВАЮЩИЕ ПУЛИ", "PIERCING SHOTS"),
+        ("perk_piercing_title", "БРОНЕБОЙНЫЙ СЕРДЕЧНИК", "PENETRATOR CORE"),
         ("perk_piercing_desc", "Снаряд пробивает +1 врага", "Bullet pierces +1 enemy"),
 
         // Названия пикапов (GDD §4.6)
@@ -85,16 +86,16 @@ public static class AstroDriftLocalizationSetup
         ("pickup_shield", "ЩИТ", "SHIELD"),
 
         // Баннер «Разблокировано» (id из дерева §5bis.2, Wave1-only)
-        ("unlock_BulletSpeed", "Перк «Скорость пуль+»", "Perk: Bullet Speed+"),
-        ("unlock_FireRate", "Перк «Темп стрельбы+»", "Perk: Fire Rate+"),
-        ("unlock_TurnSpeed", "Перк «Поворотливость+»", "Perk: Turn Speed+"),
-        ("unlock_ComboExtension", "Перк «Комбо+»", "Perk: Combo Extension"),
+        ("unlock_BulletSpeed", "Модуль «Ускоритель снарядов»", "Module: Projectile Accelerator"),
+        ("unlock_FireRate", "Модуль «Импульсный конденсатор»", "Module: Pulse Capacitor"),
+        ("unlock_TurnSpeed", "Модуль «Поворотники»", "Module: Turn Signals"),
+        ("unlock_ComboExtension", "Модуль «Комбо-буфер»", "Module: Combo Buffer"),
         ("unlock_SpreadShot", "Пикап «Веерный выстрел»", "Pickup: Spread Shot"),
-        ("unlock_BiggerBullets", "Перк «Крупные пули»", "Perk: Bigger Bullets"),
-        ("unlock_ScoreMultiplier", "Перк «Очки+»", "Perk: Score Multiplier+"),
-        ("unlock_MissileJammer", "Перк «Глушитель ракет»", "Perk: Missile Jammer"),
+        ("unlock_BiggerBullets", "Модуль «Калибратор ствола»", "Module: Barrel Calibrator"),
+        ("unlock_ScoreMultiplier", "Модуль «Тактический вычислитель»", "Module: Tactical Scoring Computer"),
+        ("unlock_MissileJammer", "Модуль «Помехогенератор»", "Module: Missile ECM"),
         ("unlock_Shield", "Пикап «Щит»", "Pickup: Shield"),
-        ("unlock_Piercing", "Перк «Пробивающие пули»", "Perk: Piercing Shots"),
+        ("unlock_Piercing", "Модуль «Бронебойный сердечник»", "Module: Penetrator Core"),
         ("unlock_RapidFire", "Пикап «Ускорение огня»", "Pickup: Rapid Fire"),
 
         // Дерево разблокировок — панель стартового экрана (GDD §5bis).
@@ -102,12 +103,15 @@ public static class AstroDriftLocalizationSetup
         // вход в панель теперь кнопка «ПРОКАЧКА» (ключ menu_upgrade).
         ("unlock_tree_title", "РАЗБЛОКИРОВКИ ПИЛОТА", "PILOT UNLOCKS"),
         ("unlock_soon", "скоро", "soon"),
+        // v1.11: подпись текущего уровня на шкале экрана «ПРОКАЧКА» (создаётся билдером).
+        ("current_label", "ТЕКУЩИЙ", "CURRENT"),
 
         // v1.10: нижние кнопки меню. «НАСТРОЙКИ» открывает экран настроек,
-        // «ПРОКАЧКА» — дерево разблокировок; «МАГАЗИН» пока только логирует.
+        // «ПРОКАЧКА» — дерево разблокировок; «МАГАЗИН» пока недоступен.
         ("menu_settings", "НАСТРОЙКИ", "SETTINGS"),
         ("menu_upgrade", "ПРОКАЧКА", "UPGRADE"),
         ("menu_shop", "МАГАЗИН", "SHOP"),
+        ("menu_shop_soon", "Скоро", "Coming soon"),
 
         // Экран настроек (SettingsPanel.prefab)
         ("settings_title", "НАСТРОЙКИ", "SETTINGS"),
@@ -192,6 +196,58 @@ public static class AstroDriftLocalizationSetup
         AssetDatabase.SaveAssets();
         Debug.Log($"AstroDrift Localization: ключей добавлено {addedKeys}, строк добавлено/заполнено {addedValues} (RU+EN), " +
                   $"устаревших ключей удалено {removedKeys}. Повторный запуск должен показать 0/0/0.");
+    }
+
+    /// <summary>Обновляет только заголовки восьми модулей и их строки unlock.
+    /// Узкий путь синхронизации: не запускает общий seeder и не трогает остальные локали/ключи.</summary>
+    [MenuItem("AstroDrift/Refresh Run Perk Names")]
+    public static void RefreshRunPerkNames()
+    {
+        var collection = AssetDatabase.LoadAssetAtPath<StringTableCollection>(CollectionPath);
+        if (collection == null)
+        {
+            Debug.LogError($"AstroDrift Localization: коллекция не найдена по пути {CollectionPath}");
+            return;
+        }
+
+        var nameKeys = new System.Collections.Generic.HashSet<string>
+        {
+            "perk_bullet_speed_title", "perk_fire_rate_title", "perk_turn_speed_title",
+            "perk_combo_ext_title", "perk_bigger_bullets_title", "perk_score_mult_title",
+            "perk_missile_jammer_title", "perk_piercing_title",
+            "unlock_BulletSpeed", "unlock_FireRate", "unlock_TurnSpeed", "unlock_ComboExtension",
+            "unlock_BiggerBullets", "unlock_ScoreMultiplier", "unlock_MissileJammer", "unlock_Piercing",
+        };
+
+        int updated = 0;
+        foreach (var table in collection.StringTables)
+        {
+            if (table == null) continue;
+            string locale = table.LocaleIdentifier.Code;
+            if (locale != "ru" && locale != "en") continue;
+            foreach (var entry in Entries)
+            {
+                if (!nameKeys.Contains(entry.key)) continue;
+                long id = collection.SharedData.GetId(entry.key);
+                if (id == 0)
+                {
+                    Debug.LogError($"AstroDrift Localization: отсутствует ключ {entry.key}");
+                    continue;
+                }
+                var tableEntry = table.GetEntry(id);
+                if (tableEntry == null)
+                {
+                    Debug.LogError($"AstroDrift Localization: в таблице {locale} отсутствует строка {entry.key}");
+                    continue;
+                }
+                tableEntry.Value = locale == "ru" ? entry.ru : entry.en;
+                updated++;
+            }
+            EditorUtility.SetDirty(table);
+        }
+
+        AssetDatabase.SaveAssets();
+        Debug.Log($"AstroDrift Localization: обновлено {updated} строк названий модулей (16 ключей × RU/EN).");
     }
 
     /// <summary>

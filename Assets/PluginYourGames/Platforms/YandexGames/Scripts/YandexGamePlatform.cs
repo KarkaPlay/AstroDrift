@@ -1,7 +1,4 @@
-// AstroDrift baseline fix (ТЗ §2.6): платформенный слой с DllImport(__Internal)
-// компилируем только под WebGL и редактор — иначе линкер IL2CPP на Android/iOS/standalone
-// ищет JS-символы (*_js) и падает. Дефолтные реализации IPlatformsYG2 (no-op) покрывают остальные платформы.
-#if YandexGamesPlatform_yg && (UNITY_WEBGL || UNITY_EDITOR)
+#if YandexGamesPlatform_yg
 using System.Runtime.InteropServices;
 
 namespace YG

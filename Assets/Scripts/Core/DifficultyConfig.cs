@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Таблица фаз сложности (GDD §6). Всё интерполируется линейно (Lerp) между
-/// контрольными точками по elapsed time. Ассет: Assets/Settings/DifficultyConfig.asset
+/// контрольными точками по elapsed time. Активный ассет: Assets/Resources/DifficultyConfig.asset
 /// </summary>
 [CreateAssetMenu(fileName = "DifficultyConfig", menuName = "AstroDrift/DifficultyConfig")]
 public class DifficultyConfig : ScriptableObject
@@ -98,17 +98,17 @@ public class DifficultyConfig : ScriptableObject
         [Tooltip("Будущая волна (§4.8)")] public int turretCount;
     }
 
-    /// <summary>Фазы по умолчанию — таблица GDD §6 v3 (заполняется в ассете; v2-тюнинг 1.0–1.8 и первая ракета ~15 с сохранён).</summary>
+    /// <summary>Фазы по умолчанию — таблица GDD §6 v3 с более мягкой кривой скорости корабля и астероидов.</summary>
     public void ResetToGddDefaults()
     {
         phases = new[]
         {
-            new PhaseParams { time = 0f,   shipSpeed = 5.0f, asteroidSpawnRate = 1.0f, bigAsteroidChance = 0f,    asteroidSpeedMin = 0.8f, asteroidSpeedMax = 1.8f, missileInterval = 15f, missileSpeed = 7.5f, missileTurnRate = 35f, maxMissiles = 1, perkThresholdScore = 1000,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
-            new PhaseParams { time = 30f,  shipSpeed = 5.5f, asteroidSpawnRate = 1.2f, bigAsteroidChance = 0.15f, asteroidSpeedMin = 1.0f, asteroidSpeedMax = 2.2f, missileInterval = 11f, missileSpeed = 7.7f, missileTurnRate = 40f, maxMissiles = 2, perkThresholdScore = 2500,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
-            new PhaseParams { time = 60f,  shipSpeed = 6.0f, asteroidSpawnRate = 1.4f, bigAsteroidChance = 0.25f, asteroidSpeedMin = 1.2f, asteroidSpeedMax = 2.7f, missileInterval = 9f,  missileSpeed = 7.9f, missileTurnRate = 45f, maxMissiles = 3, perkThresholdScore = 5000,  pickupDropMultiplier = 1.25f, droneWaveInterval = 25f, dronesPerWave = 3, turretCount = 0 },
-            new PhaseParams { time = 120f, shipSpeed = 6.5f, asteroidSpawnRate = 1.6f, bigAsteroidChance = 0.35f, asteroidSpeedMin = 1.4f, asteroidSpeedMax = 3.2f, missileInterval = 7f,  missileSpeed = 8.2f, missileTurnRate = 52f, maxMissiles = 4, perkThresholdScore = 8000,  pickupDropMultiplier = 1.5f,  droneWaveInterval = 20f, dronesPerWave = 4, turretCount = 1 },
-            new PhaseParams { time = 180f, shipSpeed = 7.0f, asteroidSpawnRate = 1.8f, bigAsteroidChance = 0.40f, asteroidSpeedMin = 1.6f, asteroidSpeedMax = 3.7f, missileInterval = 5f,  missileSpeed = 8.5f, missileTurnRate = 60f, maxMissiles = 5, perkThresholdScore = 12000, pickupDropMultiplier = 1.75f, droneWaveInterval = 15f, dronesPerWave = 5, turretCount = 2 },
-            new PhaseParams { time = 300f, shipSpeed = 7.5f, asteroidSpawnRate = 1.8f, bigAsteroidChance = 0.45f, asteroidSpeedMin = 1.8f, asteroidSpeedMax = 4.2f, missileInterval = 5f,  missileSpeed = 8.8f, missileTurnRate = 65f, maxMissiles = 5, perkThresholdScore = 17000, pickupDropMultiplier = 2.0f,  droneWaveInterval = 12f, dronesPerWave = 5, turretCount = 2 },
+            new PhaseParams { time = 0f,   shipSpeed = 3.2f, asteroidSpawnRate = 1.28f, bigAsteroidChance = 0f,    asteroidSpeedMin = 0.45f, asteroidSpeedMax = 1.00f, missileInterval = 15f, missileSpeed = 7.5f, missileTurnRate = 35f, maxMissiles = 1, perkThresholdScore = 1000,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
+            new PhaseParams { time = 30f,  shipSpeed = 3.6f, asteroidSpawnRate = 1.51f, bigAsteroidChance = 0.15f, asteroidSpeedMin = 0.58f, asteroidSpeedMax = 1.30f, missileInterval = 11f, missileSpeed = 7.7f, missileTurnRate = 40f, maxMissiles = 2, perkThresholdScore = 2500,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
+            new PhaseParams { time = 60f,  shipSpeed = 4.1f, asteroidSpawnRate = 1.74f, bigAsteroidChance = 0.25f, asteroidSpeedMin = 0.75f, asteroidSpeedMax = 1.70f, missileInterval = 9f,  missileSpeed = 7.9f, missileTurnRate = 45f, maxMissiles = 3, perkThresholdScore = 5000,  pickupDropMultiplier = 1.25f, droneWaveInterval = 25f, dronesPerWave = 3, turretCount = 0 },
+            new PhaseParams { time = 120f, shipSpeed = 4.9f, asteroidSpawnRate = 2.2f, bigAsteroidChance = 0.35f, asteroidSpeedMin = 1.05f, asteroidSpeedMax = 2.40f, missileInterval = 7f,  missileSpeed = 8.2f, missileTurnRate = 52f, maxMissiles = 4, perkThresholdScore = 8000,  pickupDropMultiplier = 1.5f,  droneWaveInterval = 20f, dronesPerWave = 4, turretCount = 1 },
+            new PhaseParams { time = 180f, shipSpeed = 5.8f, asteroidSpawnRate = 2.4f, bigAsteroidChance = 0.40f, asteroidSpeedMin = 1.35f, asteroidSpeedMax = 3.10f, missileInterval = 5f,  missileSpeed = 8.5f, missileTurnRate = 60f, maxMissiles = 5, perkThresholdScore = 12000, pickupDropMultiplier = 1.75f, droneWaveInterval = 15f, dronesPerWave = 5, turretCount = 2 },
+            new PhaseParams { time = 300f, shipSpeed = 7.5f, asteroidSpawnRate = 2.4f, bigAsteroidChance = 0.45f, asteroidSpeedMin = 1.8f, asteroidSpeedMax = 4.2f, missileInterval = 5f,  missileSpeed = 8.8f, missileTurnRate = 65f, maxMissiles = 5, perkThresholdScore = 17000, pickupDropMultiplier = 2.0f,  droneWaveInterval = 12f, dronesPerWave = 5, turretCount = 2 },
         };
     }
 }

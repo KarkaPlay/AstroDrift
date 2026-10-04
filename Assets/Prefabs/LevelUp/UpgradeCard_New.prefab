@@ -94,12 +94,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24.6
+  m_fontSize: 20
   m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -269,6 +269,18 @@ PrefabInstance:
       value: 27.8
       objectReference: {fileID: 0}
     - target: {fileID: 1041923779848352856, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeMax
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 1041923779848352856, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 1041923779848352856, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 27.36
+      objectReference: {fileID: 0}
+    - target: {fileID: 1041923779848352856, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
       propertyPath: m_enableAutoSizing
       value: 1
       objectReference: {fileID: 0}
@@ -287,6 +299,26 @@ PrefabInstance:
     - target: {fileID: 2914433878025837124, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
       propertyPath: m_Name
       value: UpgradeCard_New
+      objectReference: {fileID: 0}
+    - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSize
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeMax
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 18
+      objectReference: {fileID: 0}
+    - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 18
+      objectReference: {fileID: 0}
+    - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6892101768945433774, guid: c00b41e9fc0844d49bd7b4574f0fab5b, type: 3}
       propertyPath: m_TextStyleHashCode

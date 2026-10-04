@@ -21,6 +21,19 @@ public class ScoreManager : MonoBehaviour
     public int Best { get; private set; }
     public bool NewBest { get; private set; }
 
+    /// <summary>Доля оставшегося окна комбо для HUD; 0 означает, что активной серии нет.</summary>
+    public float ComboWindowRemaining01
+    {
+        get
+        {
+            if (_combo <= 0 || _comboTimer <= 0f) return 0f;
+            float window = PerkManager.Instance != null
+                ? PerkManager.Instance.ComboWindow
+                : config != null ? config.comboWindow : 3f;
+            return window > 0f ? Mathf.Clamp01(_comboTimer / window) : 0f;
+        }
+    }
+
     private int _combo;
     private float _comboTimer;
 
@@ -128,7 +141,9 @@ public class ScoreManager : MonoBehaviour
     /// </summary>
     public void RestartComboWindow()
     {
-        _comboTimer = config != null ? config.comboWindow : 3f;
+        _comboTimer = PerkManager.Instance != null
+            ? PerkManager.Instance.ComboWindow
+            : config != null ? config.comboWindow : 3f;
     }
 
     /// <summary>Заглушка «+500 очков» при пустом пуле перков (GDD §15.3): без оверлея и фриза.</summary>

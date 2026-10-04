@@ -5,7 +5,7 @@ public class Poolable : MonoBehaviour
 {
     public ObjectPool Pool { get; set; }
 
-    public void Release() => Pool?.Release(this);
+    public virtual void Release() => Pool?.Release(this);
 
     /// <summary>
     /// Хук для массового гашения (ObjectPool.ReleaseAll при рестарте): потомки сбрасывают

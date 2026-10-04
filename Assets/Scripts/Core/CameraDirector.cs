@@ -25,6 +25,7 @@ public class CameraDirector : MonoBehaviour
     private float _menuOrtho;
     private float _gameScreenY = 0.05f; // композиция «корабль в нижней трети» (геймплей)
     private float _menuScreenY = 0.11f; // композиция меню: корабль ~60 % высоты, между Best и CTA (§2)
+    private Coroutine _deathZoom;
 
     public void Init(GameConfig cfg, Camera cam, CameraFollow follow)
     {
@@ -126,8 +127,15 @@ public class CameraDirector : MonoBehaviour
     /// <summary>§4.2: лёгкий zoom-in к месту смерти (+15 % зума), без последующего движения.</summary>
     public void DeathZoomIn(Vector3 deathPos)
     {
-        StopCoroutine(nameof(DeathZoomRoutine));
-        StartCoroutine(DeathZoomRoutine(deathPos));
+        CancelDeathZoom();
+        _deathZoom = StartCoroutine(DeathZoomRoutine(deathPos));
+    }
+
+    /// <summary>Останавливает отложенный zoom-in смерти перед другой хореографией.</summary>
+    public void CancelDeathZoom()
+    {
+        if (_deathZoom != null) StopCoroutine(_deathZoom);
+        _deathZoom = null;
     }
 
     private IEnumerator DeathZoomRoutine(Vector3 deathPos)

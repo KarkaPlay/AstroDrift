@@ -43,6 +43,7 @@ public class GameUI : MonoBehaviour
     [SerializeField] private RectTransform menuButtonsRow;   // ряд нижних кнопок меню (SlideFade выхода/входа)
     [SerializeField] private Button menuUpgradeBtn;          // «ПРОКАЧКА» в ряду меню — открывает дерево разблокировок
     [SerializeField] private SettingsScreen settingsPanel;   // экран настроек (закрывается при смене Screen)
+    [SerializeField] private UpgradeScreen upgradePanel;     // экран «ПРОКАЧКА» (закрывается при смене Screen)
     [SerializeField] private Button startShieldBtn;          // «Стартовый щит за рекламу»
     [SerializeField] private TextMeshProUGUI startShieldText;
     [SerializeField] private TextMeshProUGUI startShieldCaption;
@@ -62,6 +63,9 @@ public class GameUI : MonoBehaviour
     [Header("Тексты")]
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI comboChip;
+    [SerializeField] private ScoreHudPanelView scoreHudPanel;
+    private int _lastHudPerkThreshold = int.MinValue;
+    private float _lastHudPerkProgress = -1f;
 
     [Header("Death (GDD_DeathScreen_v3 §2/§7)")]
     [SerializeField] private TextMeshProUGUI deathScore;      // только ЧИСЛО результата (ключ best_value)
@@ -101,6 +105,8 @@ public class GameUI : MonoBehaviour
     private float _offerFullDuration;
     // §8: XP, полученный за последний забег (флаг для анимации возврата в меню). 0 = анимации нет.
     private int _pendingXpGain;
+    private int _pendingXpStart;
+    private bool _hasPendingRunResult;
     private Coroutine _menuProgressAnim;   // единая корутина «бар + +XP + пульс уровня» (GDD_v3 §8)
     private bool _deathContinueAvailable;  // на этой смерти continue ещё доступен (1 за забег)
     private bool _continueUsedThisRun;     // флаг «continue уже был» для GameManager
@@ -117,6 +123,19 @@ public class GameUI : MonoBehaviour
     public void Init(ScoreManager score)
     {
         _score = score;
+        if (scoreHudPanel == null && hudRoot != null)
+            scoreHudPanel = hudRoot.GetComponentInChildren<ScoreHudPanelView>(true);
+        if (scoreHudPanel != null)
+        {
+            scoreText = scoreHudPanel.ScoreText;
+            comboChip = scoreHudPanel.MultiplierText;
+            perkProgressBarFill = scoreHudPanel.ProgressFill;
+            if (scoreHudPanel.PauseButton != null)
+            {
+                pauseToggleBtn = scoreHudPanel.PauseButton;
+                pauseBtn = pauseToggleBtn.gameObject;
+            }
+        }
         if (startPanel != null) _canvasRt = startPanel.transform.parent as RectTransform;
         ApplyAdaptiveStartLayout();
 
@@ -149,7 +168,10 @@ public class GameUI : MonoBehaviour
         // §8: XP приходит событием на каждой смерти (GrantRunXp) — подписка живёт весь рантайм,
         // флаг читает ShowStartCascade при возврате в меню.
         if (PilotProgressManager.Instance != null)
+        {
             PilotProgressManager.Instance.OnRunXpGranted += OnRunXpGranted;
+            PilotProgressManager.Instance.OnRunStarted += OnRunStarted;
+        }
         RefreshPilotBlock();
         if (pauseToggleBtn != null) pauseToggleBtn.onClick.AddListener(TogglePause);
         if (resumeBtn != null) resumeBtn.onClick.AddListener(TogglePause);
@@ -162,8 +184,9 @@ public class GameUI : MonoBehaviour
         ShowStartImmediate();
         RefreshHud();
         StartCtaPulse();
-        BuildTreePanel();
-        if (menuUpgradeBtn != null) menuUpgradeBtn.onClick.AddListener(ToggleTree);
+        // Кнопка «ПРОКАЧКА» открывает экран UpgradePanel (MenuButtonUI: OpenUpgrade +
+        // targetUpgradeScreen, ссылки ставит AstroDriftSceneSetup). Текстовой панели-заглушки
+        // дерева разблокировок в GameUI больше нет — у кнопки ровно один экран.
         ValidateMandatoryRefs();
     }
 
@@ -172,151 +195,48 @@ public class GameUI : MonoBehaviour
     private void ValidateMandatoryRefs()
     {
         if (hudRoot == null) Debug.LogError("GameUI: hudRoot не назначен.", this);
-        if (scoreText == null) Debug.LogError("GameUI: scoreText не назначен — HUD-счёт не обновится (Hud/Score/ScoreText).", this);
+        if (scoreHudPanel == null) Debug.LogError("GameUI: scoreHudPanel не назначен — подключите ScoreHudPanel.prefab.", this);
+        if (scoreText == null) Debug.LogError("GameUI: scoreText не назначен — HUD-счёт не обновится.", this);
         if (perkProgressBarFill == null) Debug.LogError("GameUI: perkProgressBarFill не назначен — бар перка не обновится (Hud/Score/PerkProgressBarBg/PerkProgressBarFill).", this);
         if (startBestValue == null) Debug.LogError("GameUI: startBestValue не назначен — число рекорда не обновится (StartPanel/StartBestValue).", this);
         if (menuUpgradeBtn == null) Debug.LogError("GameUI: menuUpgradeBtn не назначен — кнопка «ПРОКАЧКА» не откроет дерево разблокировок (StartPanel/Menu Buttons/MenuButton_Upgrade).", this);
-        if (comboChip == null) Debug.LogWarning("GameUI: comboChip не назначен — чип комбо не покажется.", this);
+        if (comboChip == null) Debug.LogWarning("GameUI: comboChip не назначен — множитель не покажется.", this);
         if (settingsPanel == null) Debug.LogWarning("GameUI: settingsPanel не назначен — «НАСТРОЙКИ» не откроют экран (StartPanel/SettingsPanel).", this);
+        if (upgradePanel == null) Debug.LogWarning("GameUI: upgradePanel не назначен — экран «ПРОКАЧКА» не закроется при смене состояния (Canvas/UpgradePanel).", this);
     }
 
-    /// <summary>Дашборд/старт забега при открытом экране настроек: экран обязан вернуться
-    /// в меню сам, иначе Screen уехал бы в Hud, а поверх висел бы экран настроек.</summary>
+    /// <summary>
+    /// Смена Screen (старт забега, возврат в меню, пауза, HUD) при открытом экране меню:
+    /// экран обязан вернуться в меню сам, иначе Screen уехал бы в Hud, а поверх висел бы экран.
+    /// Здесь же — ЕДИНСТВЕННАЯ точка лик-страховки корабля: alpha принудительно возвращается
+    /// к 1 мгновенно, не дожидаясь анимации возврата меню. Забег не может начаться
+    /// с прозрачным кораблём (вторая страховка — ShipController.BeginRun → ForceMenuVisualRestore).
+    /// </summary>
     private void CloseSettingsIfOpen()
     {
         if (settingsPanel != null && settingsPanel.IsOpen) settingsPanel.Close();
+        if (upgradePanel != null && upgradePanel.IsOpen) upgradePanel.Close();
+        RestoreShipVisual();
     }
 
-    // ——— Панель дерева разблокировок (плейтест Волны 1) ———
+    /// <summary>Лик-страховка: alpha корабля = 1. Безопасна при отсутствии корабля/экранов.</summary>
+    public static void RestoreShipVisual()
+        => ShipController.Instance?.ForceMenuVisualRestore();
 
-    private GameObject _treePanel;
-    private CanvasGroup _treeCg;
-    private TMPro.TextMeshProUGUI _treeText;
-    private bool _treeLocaleSubscribed;
-
-    /// <summary>
-    /// Панель со списком уровней 0–20 из PilotProgressConfig.unlocks. Чистый текст,
-    /// разблокированные — зелёные, нереализованные (implementedInWave1=false) — с «скоро».
-    /// Строится программно поверх текущего UI (тот же Canvas), без сцены и скинов.
-    /// Кнопки-заглушки «ДЕРЕВО» больше нет: панель открывает «ПРОКАЧКА» в ряду меню
-    /// (menuUpgradeBtn, ссылка из AstroDriftSceneSetup; аналитика — MenuButtonUI на кнопке).
-    /// </summary>
-    private void BuildTreePanel()
-    {
-        if (_treePanel != null) return; // повторный Init
-        if (startPanel == null || PilotProgressManager.Instance == null) return;
-
-        // Панель: по центру, скрыта (CanvasGroup alpha=0).
-        // Родитель — StartPanel, сосед НИЖЕ ряда меню: панель перекрывает полноэкранную
-        // зону тапа (тап по панели не стартует забег), а «ПРОКАЧКА» остаётся выше панели —
-        // иначе открытую панель нечем было бы закрыть.
-        _treePanel = new GameObject("UnlockTreePanel", typeof(RectTransform), typeof(CanvasGroup));
-        _treePanel.transform.SetParent(startPanel.transform, false);
-        _treePanel.transform.SetSiblingIndex(menuButtonsRow != null ? menuButtonsRow.GetSiblingIndex() : _treePanel.transform.parent.childCount - 1);
-        var panelRt = (RectTransform)_treePanel.transform;
-        panelRt.anchorMin = Vector2.zero; panelRt.anchorMax = Vector2.one;
-        panelRt.offsetMin = new Vector2(60f, 120f); panelRt.offsetMax = new Vector2(-60f, -120f);
-        var panelImg = _treePanel.AddComponent<UnityEngine.UI.Image>();
-        panelImg.color = Palette.UiPanel;
-        _treeCg = _treePanel.GetComponent<CanvasGroup>();
-        _treeCg.alpha = 0f; _treeCg.blocksRaycasts = false; _treeCg.interactable = false;
-        // (целиком панель гасится в конце BuildTreePanel — уже после создания нод с LSE)
-
-        var titleGo = new GameObject("Title", typeof(RectTransform));
-        titleGo.transform.SetParent(_treePanel.transform, false);
-        var titleRt = (RectTransform)titleGo.transform;
-        titleRt.anchorMin = new Vector2(0f, 1f); titleRt.anchorMax = new Vector2(1f, 1f);
-        titleRt.pivot = new Vector2(0.5f, 1f);
-        titleRt.anchoredPosition = new Vector2(0f, -16f);
-        titleRt.sizeDelta = new Vector2(0f, 50f);
-        var titleTmp = titleGo.AddComponent<TMPro.TextMeshProUGUI>();
-        titleTmp.fontSize = 32; titleTmp.alignment = TMPro.TextAlignmentOptions.Center;
-        titleTmp.color = Palette.XpBar; titleTmp.raycastTarget = false;
-        // Нода создаётся здесь → владелец LSE здесь же (§8.0); роли у неё не было (§8.4).
-        AddLocalized(titleTmp, "unlock_tree_title");
-
-        var listGo = new GameObject("List", typeof(RectTransform));
-        listGo.transform.SetParent(_treePanel.transform, false);
-        var listRt = (RectTransform)listGo.transform;
-        listRt.anchorMin = Vector2.zero; listRt.anchorMax = Vector2.one;
-        listRt.offsetMin = new Vector2(24f, 12f); listRt.offsetMax = new Vector2(-24f, -80f);
-        _treeText = listGo.AddComponent<TMPro.TextMeshProUGUI>();
-        _treeText.fontSize = 24; _treeText.alignment = TMPro.TextAlignmentOptions.TopLeft;
-        _treeText.raycastTarget = false;
-        _treeText.textWrappingMode = TMPro.TextWrappingModes.Normal;
-
-        // §8: скрытая панель дерева неактивна (ноды с LSE уже созданы и один раз активировались)
-        UiAnim.SetVisible(_treeCg, false);
-    }
-
-    private void ToggleTree() => SetTreeVisible(_treePanel != null && _treeCg.alpha < 0.5f);
-
-    private void SetTreeVisible(bool show)
-    {
-        if (_treePanel == null) return;
-        if (show) FillUnlockTree();
-        UiAnim.SetVisible(_treeCg, show); // §8: скрытая панель — неактивна
-        SubscribeTreeLocale(show);
-    }
-
-    /// <summary>§10.1 п.4: дерево перерисовывается на смену локали, пока панель видима.
-    /// Подписка снимается при скрытии и в OnDestroy — статическая подписка без отписки
-    /// недопустима (образец — LanguageService.OnSelectedLocaleChanged).</summary>
-    private void SubscribeTreeLocale(bool on)
-    {
-        if (on == _treeLocaleSubscribed) return;
-        _treeLocaleSubscribed = on;
-        if (on) LocalizationSettings.SelectedLocaleChanged += OnTreeLocaleChanged;
-        else LocalizationSettings.SelectedLocaleChanged -= OnTreeLocaleChanged;
-    }
-
-    private void OnTreeLocaleChanged(UnityEngine.Localization.Locale _)
-    {
-        if (_treeCg == null || _treeCg.alpha < 0.5f) return;
-        FillUnlockTree();
-    }
-
-    /// <summary>Список «N — награда»: разблокированные зелёные, «скоро» — для нереализованных.</summary>
-    private void FillUnlockTree()
-    {
-        if (_treeText == null) return;
-        var pilot = PilotProgressManager.Instance;
-        if (pilot == null) return;
-
-        string soon = L10n.Get("unlock_soon");
-        if (string.IsNullOrEmpty(soon)) soon = "скоро";
-        var sb = new System.Text.StringBuilder();
-        var entries = pilot.AllUnlocks;
-        var byLevel = new System.Collections.Generic.SortedDictionary<int, System.Collections.Generic.List<UnlockEntry>>();
-        foreach (var u in entries)
-        {
-            if (!byLevel.TryGetValue(u.pilotLevel, out var list))
-                byLevel[u.pilotLevel] = list = new System.Collections.Generic.List<UnlockEntry>();
-            list.Add(u);
-        }
-        foreach (var kv in byLevel)
-        {
-            bool unlocked = pilot.PilotLevel >= kv.Key;
-            string color = unlocked ? "#66FF66" : "#8A8A8A";
-            foreach (var u in kv.Value)
-            {
-                string name = L10n.Get("unlock_" + u.id);
-                if (string.IsNullOrEmpty(name)) name = u.id;
-                sb.Append("<color=").Append(color).Append('>')
-                  .Append(kv.Key).Append(" — ").Append(name);
-                if (!u.implementedInWave1) sb.Append(" (").Append(soon).Append(')');
-                sb.Append("</color>\n");
-            }
-        }
-        _treeText.text = sb.ToString();
-    }
+    // ——— Экран «ПРОКАЧКА» ———
+    // Панель-заглушка дерева разблокировок удалена: единственный экран этой кнопки —
+    // UpgradePanel.prefab (меню: AstroDrift → Build Upgrade Prefabs), содержимое строит
+    // UpgradeScreenBuilder из PilotProgressConfig. Открытие/закрытие — UpgradeScreen
+    // (MenuButtonUI: action = OpenUpgrade + targetUpgradeScreen).
 
     private void OnDestroy()
     {
         _instances.Remove(this);
-        SubscribeTreeLocale(false);
         if (PilotProgressManager.Instance != null)
+        {
             PilotProgressManager.Instance.OnRunXpGranted -= OnRunXpGranted;
+            PilotProgressManager.Instance.OnRunStarted -= OnRunStarted;
+        }
         if (_score != null)
         {
             _score.OnScoreChanged -= OnScoreChanged;
@@ -324,9 +244,21 @@ public class GameUI : MonoBehaviour
         }
     }
 
-    /// <summary>§8: запоминаем XP последнего забега — анимацию проиграет ShowStartCascade.
-    /// Ноль — валидное «гранта не было»: тогда ни бара, ни лейбла, ни пульса.</summary>
-    private void OnRunXpGranted(int delta) => _pendingXpGain = delta;
+    private void OnRunStarted()
+    {
+        _pendingXpGain = 0;
+        _hasPendingRunResult = false;
+    }
+
+    private void OnRunXpGranted(int delta)
+    {
+        var pilot = PilotProgressManager.Instance;
+        if (pilot == null) return;
+        // Home repeats the grant with delta=0; the complete run result remains intact.
+        _pendingXpGain = pilot.RunXpEarned;
+        _pendingXpStart = pilot.RunStartXp;
+        _hasPendingRunResult = true;
+    }
 
     private void OnScoreChanged(int s, int m) { RefreshHud(); PulseScore(); }
 
@@ -558,7 +490,10 @@ public class GameUI : MonoBehaviour
         // ТЗ v1.10: карточка уровня — префаб LevelCard.prefab. Подпись «УРОВЕНЬ ПИЛОТА»
         // переводимая и статична (LocalizeStringEvent, ключ pilot_level_label), число
         // уровня и бар живут в LevelCardUI (тот же UiProgressBar, с анкорной заливкой).
-        if (levelCard != null) levelCard.Refresh();
+        if (levelCard != null)
+        {
+            if (_menuProgressAnim == null) levelCard.Refresh();
+        }
         else UiProgressBar.Set(Rt(xpBarFill), pilot.ProgressToNextLevel());
 
         // Кнопка стартового щита (§10.1)
@@ -628,6 +563,7 @@ public class GameUI : MonoBehaviour
     {
         _screen = Screen.Start;
         StopTransitions();
+        RestoreShipVisual(); // смена Screen (в т.ч. инициализация): корабль гарантированно непрозрачен
         ApplyAdaptiveStartLayout();
         SetVisible(startPanel, true);
         SetVisible(deathPanel, false);
@@ -642,6 +578,7 @@ public class GameUI : MonoBehaviour
         RefreshPilotBlock();
         // §8.4: мгновенный показ меню анимацию НЕ переигрывает — флаг сбрасывается.
         _pendingXpGain = 0;
+        _hasPendingRunResult = false;
         if (_menuProgressAnim != null) { StopCoroutine(_menuProgressAnim); _menuProgressAnim = null; }
         SetVisible(startXpGain, false); // нода «+N XP» не должна пережить прерванную анимацию
         _lastBestShown = -1; // §8: ноды меню могли быть неактивны — число рекорда пишем заново
@@ -746,6 +683,13 @@ public class GameUI : MonoBehaviour
     {
         foreach (var c in _transitions) if (c != null) StopCoroutine(c);
         _transitions.Clear();
+        if (_menuProgressAnim != null)
+        {
+            StopCoroutine(_menuProgressAnim);
+            _menuProgressAnim = null;
+            if (levelCard != null) levelCard.EndRunFeedback();
+            SetVisible(startXpGain, false);
+        }
     }
 
     // ——— §4.1 Старт (тап по CTA): UI-часть (камера — в GameManager/CameraDirector) ———
@@ -773,7 +717,6 @@ public class GameUI : MonoBehaviour
         _screen = Screen.Hud;
         StopCtaPulse();
         StopTransitions();
-        SetTreeVisible(false); // панель дерева не должна всплыть при возврате в меню
         // Фикс ux4-3 (сохранён): панель сразу НЕ интерактивна — её полноэкранное
         // невидимое Image больше не ловит тапы; альфа остаётся 1 — элементы уходят плавно.
         var startCg = Cg(startPanel);
@@ -964,8 +907,15 @@ public class GameUI : MonoBehaviour
     public void HudIn(float delay, float dur)
     {
         CloseSettingsIfOpen(); // EnterMenu/новый забег: экран настроек не переживает смену состояния
+        // RefreshHud может вызваться в этом же кадре после rewarded/старта. Сначала
+        // переводим логический экран в HUD, иначе RefreshHud снова выключит панель,
+        // увидев оставшийся Screen.Death.
+        _screen = Screen.Hud;
         var cg = Cg(hudRoot);
         SetVisible(hudRoot, true); // SetActive(true): HUD мог быть погашен уходом
+        // ScoreHudPanel is its own inactive prefab child in the saved menu scene.
+        // Activating Hud alone does not activate that child, so bring it up explicitly.
+        if (scoreHudPanel != null) scoreHudPanel.SetVisible(true);
         cg.alpha = 0f;
         // Кнопка паузы живёт вместе с HUD (v2-регрессия: после SetActive(false)
         // в Setup она больше нигде не включалась — в геймплее паузы не было).
@@ -999,13 +949,15 @@ public class GameUI : MonoBehaviour
         SlideInEl(resume, SlidePause, 0.30f, 0.07f);
         SlideInEl(home, SlidePause, 0.30f, 0.14f);
         // HUD score: fade 1→0.25 (притушить, не спрятать)
-        var scoreCg = Cg(scoreText);
+        var scoreCg = Cg(scoreHudPanel != null ? (Object)scoreHudPanel : scoreText);
         _transitions.Add(StartCoroutine(UiAnim.Fade(scoreCg, scoreCg.alpha, 0.25f, 0.25f, UiAnim.EaseOutSoft)));
     }
 
     public void PauseOut()
     {
         StopTransitions();
+        if (scoreHudPanel != null && !scoreHudPanel.gameObject.activeSelf)
+            scoreHudPanel.gameObject.SetActive(true);
         if (pauseBtn != null) pauseBtn.SetActive(true);
         // §8: уход доводится до неактивной панели (SetActive(false) ПОСЛЕ fade, не в середине)
         _transitions.Add(StartCoroutine(UiAnim.Fade(Cg(pausePanel), Cg(pausePanel).alpha, 0f, 0.22f, UiAnim.EaseInQuick, 0f, deactivateWhenHidden: true)));
@@ -1013,7 +965,7 @@ public class GameUI : MonoBehaviour
         // если пауза случилась посреди HUD-fade старта)
         var hudCg = Cg(hudRoot);
         _transitions.Add(StartCoroutine(UiAnim.Fade(hudCg, hudCg.alpha, 1f, 0.22f, UiAnim.EaseInQuick)));
-        var scoreCg = Cg(scoreText);
+        var scoreCg = Cg(scoreHudPanel != null ? (Object)scoreHudPanel : scoreText);
         _transitions.Add(StartCoroutine(UiAnim.Fade(scoreCg, scoreCg.alpha, 1f, 0.22f, UiAnim.EaseInQuick)));
         _screen = Screen.Hud;
     }
@@ -1064,7 +1016,6 @@ public class GameUI : MonoBehaviour
         var startCg = Cg(startPanel);
         startCg.alpha = 1f;
         startCg.blocksRaycasts = true;
-        SetTreeVisible(false); // панель «Дерево» всегда закрыта при входе в меню
         if (pauseBtn != null) pauseBtn.SetActive(false);
         // Фикс плейтеста: перечитываем XP/уровень пилота при возврате в меню (Home).
         // ВАЖНО: до каскада — RefreshPilotBlock решает, виден ли щит; иначе SlideFade
@@ -1086,7 +1037,7 @@ public class GameUI : MonoBehaviour
 
         // §8: анимация мета-прогрессии — только если в забеге реально был грант XP.
         if (_menuProgressAnim != null) { StopCoroutine(_menuProgressAnim); _menuProgressAnim = null; }
-        if (_pendingXpGain > 0) _menuProgressAnim = StartCoroutine(MenuProgressGainRoutine());
+        if (_hasPendingRunResult) _menuProgressAnim = StartCoroutine(MenuProgressGainRoutine());
     }
 
     private IEnumerator FadeIn(GameObject go, float dur, float delay)
@@ -1101,80 +1052,111 @@ public class GameUI : MonoBehaviour
         yield return UiAnim.Fade(Cg(go), Cg(go).alpha, 0f, dur, UiAnim.EaseInQuick, delay, deactivateWhenHidden: true);
     }
 
-    // ——— §8 (GDD_DeathScreen_v3): заглушечная мета-прогрессия на главном экране ———
-
-    // Карточка уровня приходит на 0.29 s за 0.35 s → бар стартует на 0.64 s (§8a.2).
+    // ——— Result presentation in the existing pilot level card ———
     private const float XpBarAnimStart = 0.64f;
-    private const float XpBarAnimDur = 0.80f;
-    private const float LevelCaptionHold = 1.6f;   // §8b.1: капшн level_up_line держится ~1.6 s
     private const float LevelPulseDur = 0.45f;
-    private const float XpGainFadeIn = 0.15f;
-    private const float XpGainHold = 0.60f;
-    private const float XpGainFadeOut = 0.25f;
 
-    /// <summary>
-    /// §8: бар LevelCard принудительно встаёт на СТАРОЕ значение (RefreshPilotBlock уже показал
-    /// новое) и доезжает old → new за 0.80 s EaseOutSoft; одновременно «+N XP» (fade in 0.15,
-    /// hold 0.60, fade out 0.25 EaseInQuick, затем нода гасится). При level-up — после прохода
-    /// бара капшн level_up_line с диапазоном уровней и пульс числа. Флаг гасится в начале:
-    /// повторный показ меню анимацию не переигрывает.
-    /// </summary>
+    private static float PilotProgressAt(long xp, int level)
+    {
+        long current = PilotProgressManager.XpForLevel(level);
+        long next = PilotProgressManager.XpForLevel(level + 1);
+        return Mathf.Clamp01((float)((xp - current) / (double)(next - current)));
+    }
+
+    private void ShowRunProgress(long displayedXp, int level, int startXp)
+    {
+        float progress = PilotProgressAt(displayedXp, level);
+        int earned = (int)System.Math.Max(0, displayedXp - startXp);
+        if (levelCard != null) levelCard.ShowProgress(level, progress, earned);
+        else
+        {
+            UiProgressBar.Set(Rt(xpBarFill), progress);
+            SetLocalized(startXpGain, "xp_gain", earned);
+        }
+    }
+
     private IEnumerator MenuProgressGainRoutine()
     {
         var pilot = PilotProgressManager.Instance;
         int gain = _pendingXpGain;
+        int startXp = _pendingXpStart;
         _pendingXpGain = 0;
-        if (pilot == null || gain <= 0) yield break;
-
-        bool leveled = pilot.PilotLevel > pilot.LevelBeforeLastRun;
-        RectTransform fill = levelCard != null ? levelCard.BarFill : Rt(xpBarFill);
-        float oldT = pilot.ProgressToNextLevelBeforeLastRun();
-        float newT = pilot.ProgressToNextLevel();
-        UiProgressBar.Set(fill, oldT);
-
-        var gainCg = Cg(startXpGain);
-        if (gainCg != null)
-        {
-            SetLocalized(startXpGain, "xp_gain", gain);
-            UiAnim.SetVisible(gainCg, true);
-            gainCg.alpha = 0f;
-            _transitions.Add(StartCoroutine(UiAnim.Fade(gainCg, 0f, 1f, XpGainFadeIn, UiAnim.EaseOutSoft, XpBarAnimStart)));
-            _transitions.Add(StartCoroutine(FadeXpGainOut()));
-        }
-
-        yield return new WaitForSecondsRealtime(XpBarAnimStart);
-        float t = 0f;
-        while (t < XpBarAnimDur)
-        {
-            t += Time.unscaledDeltaTime;
-            float k = UiAnim.EaseOutSoft.Evaluate(Mathf.Clamp01(t / XpBarAnimDur));
-            UiProgressBar.Set(fill, Mathf.Lerp(oldT, newT, k));
-            yield return null;
-        }
-        UiProgressBar.Set(fill, newT);
-
-        if (!leveled)
-        {
-            _menuProgressAnim = null;
-            yield break;
-        }
-
-        // §8b.3: капшн и пульс стартуют ПОСЛЕ заливки бара (0.64 + 0.80 = 1.44 s от начала),
-        // FIFO — после завершения твина. Отдельной константы нет: бар физически заканчивается
-        // позже 0.85 s из §8b.2, поэтому отсчёт ведём от конца бара.
-        SetLocalized(pilotLevelText, "level_up_line", pilot.LevelBeforeLastRun, pilot.PilotLevel);
-        if (levelCard != null) levelCard.PulseLevelNumber(LevelPulseDur);
-        yield return new WaitForSecondsRealtime(LevelCaptionHold);
+        _hasPendingRunResult = false;
+        if (pilot == null) yield break;
+        long endXp = (long)startXp + gain;
+        long displayedXp = startXp;
+        int level = PilotProgressManager.LevelFromXp(startXp);
+        int initialLevel = level;
+        int finalLevel = PilotProgressManager.LevelFromXp(endXp);
+        float segmentDuration = Mathf.Clamp(1.35f / (finalLevel - level + 1), 0.25f, 0.8f);
         SetLocalized(pilotLevelText, "pilot_level_label");
+        SetVisible(startXpGain, false);
+        if (levelCard != null) levelCard.BeginRunFeedback();
+        var feedback = levelCard != null ? levelCard.RunFeedback : Cg(startXpGain);
+        ShowRunProgress(displayedXp, level, startXp);
+        yield return new WaitForSecondsRealtime(XpBarAnimStart);
+        if (feedback != null)
+        {
+            feedback.gameObject.SetActive(true);
+            feedback.blocksRaycasts = false;
+            feedback.interactable = false;
+            float fade = 0f;
+            while (fade < 0.16f)
+            {
+                feedback.alpha = Mathf.SmoothStep(0f, 1f, fade / 0.16f);
+                yield return null;
+                fade += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            }
+            feedback.alpha = 1f;
+        }
+        while (displayedXp < endXp)
+        {
+            long threshold = PilotProgressManager.XpForLevel(level + 1);
+            long segmentEnd = System.Math.Min(endXp, threshold);
+            long segmentStart = displayedXp;
+            float elapsed = 0f;
+            while (elapsed < segmentDuration)
+            {
+                float t = Mathf.Clamp01(elapsed / segmentDuration);
+                float eased = t * t * (3f - 2f * t);
+                displayedXp = segmentStart + (long)System.Math.Round((segmentEnd - segmentStart) * (double)eased);
+                ShowRunProgress(displayedXp, level, startXp);
+                yield return null;
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            }
+            displayedXp = segmentEnd;
+            ShowRunProgress(displayedXp, level, startXp);
+            if (segmentEnd == threshold)
+            {
+                // Let the full bar read before resetting it for the next level.
+                yield return new WaitForSecondsRealtime(0.12f);
+                level++;
+                ShowRunProgress(displayedXp, level, startXp);
+                if (levelCard != null)
+                {
+                    levelCard.ShowLevelMessage("run_level_up", level);
+                    levelCard.PulseLevelNumber(LevelPulseDur);
+                }
+                yield return new WaitForSecondsRealtime(0.35f);
+            }
+        }
+        ShowRunProgress(endXp, finalLevel, startXp);
+        if (finalLevel - initialLevel > 1 && levelCard != null)
+            levelCard.ShowLevelMessage("level_up_line", initialLevel, finalLevel);
+        yield return new WaitForSecondsRealtime(1.3f);
+        if (feedback != null)
+        {
+            float fade = 0f;
+            while (fade < 0.25f)
+            {
+                feedback.alpha = 1f - Mathf.Clamp01(fade / 0.25f);
+                yield return null;
+                fade += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            }
+        }
+        if (levelCard != null) levelCard.EndRunFeedback();
+        else SetVisible(startXpGain, false);
         _menuProgressAnim = null;
-    }
-
-    /// <summary>§8a.3: «+N XP» — fade in уже запущен, здесь hold 0.60 s и уход 0.25 s с гашением ноды.</summary>
-    private IEnumerator FadeXpGainOut()
-    {
-        yield return new WaitForSecondsRealtime(XpBarAnimStart + XpGainFadeIn + XpGainHold);
-        var cg = Cg(startXpGain);
-        if (cg != null) yield return UiAnim.Fade(cg, 1f, 0f, XpGainFadeOut, UiAnim.EaseInQuick, 0f, deactivateWhenHidden: true);
     }
 
     // ——— Пульс CTA (§3): alpha текста 1→0.72→1, период 1.8 s, синхронно с линией ———
@@ -1207,47 +1189,49 @@ public class GameUI : MonoBehaviour
         }
     }
 
-    // ——— HUD (геймплейный — без изменений, только чип/пульс как было) ———
+    // ——— Gameplay score HUD — presentation is stored in ScoreHudPanel.prefab. ———
 
     public void RefreshHud()
     {
         if (_score == null) return;
         int score = _score.Score;
-        if (scoreText != null) scoreText.text = Format(score);
-
-        int m = _score.Multiplier;
-        if (comboChip != null)
+        if (scoreHudPanel != null)
         {
-            bool show = m > 1 && (_screen == Screen.Hud || _screen == Screen.Pause);
-            UiAnim.SetVisible(Cg(comboChip.gameObject), show); // §8: скрытый чип неактивен
-            if (show)
-            {
-                comboChip.text = "x" + m;
-                comboChip.color = Palette.ComboColor(m);
-                if (m > _lastMultiplier) PulseCombo();
-            }
-        }
-        _lastMultiplier = m;
-
-        // Прогресс до следующего перка (§15.3). Пороги не заданы (levelUpScoreThresholds пуст) → бар скрыт целиком
-        // (скрываем родителя: иначе пустая полупрозрачная дорожка 360×8 остаётся висеть под счётом).
-        var perks = PerkManager.Instance;
-        var perkBarRoot = perkProgressBarFill != null ? perkProgressBarFill.transform.parent as RectTransform : null;
-        bool perkBarShow = perks != null && perks.PerkProgressAvailable && perkBarRoot != null;
-        if (perkBarRoot != null)
-        {
-            UiAnim.SetVisible(Cg(perkBarRoot.gameObject), perkBarShow); // §8: скрытый бар неактивен
-            if (perkBarShow) UiProgressBar.Set(Rt(perkProgressBarFill), perks.PerkProgress(score));
+            scoreHudPanel.SetScore(Format(score).Replace(',', ' '));
+            bool visible = _screen == Screen.Hud || _screen == Screen.Pause;
+            scoreHudPanel.SetVisible(visible);
+            scoreHudPanel.SetCombo(_score.Multiplier, _score.ComboWindowRemaining01);
         }
 
-        // Число рекорда — отдельная нода от подписи. Ключ best («РЕКОРД {0}») остался
-        // за Death-экраном: на подписи меню он перезаписывал бы обе строки.
+        int multiplier = _score.Multiplier;
+        if (multiplier > _lastMultiplier) PulseCombo();
+        _lastMultiplier = multiplier;
+        RefreshHudPerkProgress();
         RefreshBestValue(_score.Best);
     }
 
-    /// <summary>best_value: Arguments + RefreshString. Гард режет и аллокацию массива,
-    /// и пересборку строки на каждую смену счёта (счёт меняется чаще, чем рекорд).
-    /// Смена локали сбрасывает гард — иначе значение внутри сессии не перерисовалось бы.</summary>
+    private void Update()
+    {
+        if (_score != null && scoreHudPanel != null && (_screen == Screen.Hud || _screen == Screen.Pause))
+            scoreHudPanel.SetCombo(_score.Multiplier, _score.ComboWindowRemaining01);
+        RefreshHudPerkProgress();
+    }
+
+    private void RefreshHudPerkProgress()
+    {
+        if (_score == null || scoreHudPanel == null) return;
+        PerkManager perks = PerkManager.Instance;
+        bool available = perks != null && perks.PerkProgressAvailable;
+        int threshold = available ? perks.NextPerkThreshold : int.MinValue;
+        float progress = available ? perks.PerkProgress(_score.Score) : 0f;
+        bool thresholdChanged = available && _lastHudPerkThreshold != int.MinValue && threshold != _lastHudPerkThreshold;
+        bool changed = available && (!Mathf.Approximately(progress, _lastHudPerkProgress) || threshold != _lastHudPerkThreshold);
+        bool animate = changed && _lastHudPerkProgress >= 0f && !thresholdChanged;
+        scoreHudPanel.SetPerkProgress(available, progress, animate);
+        _lastHudPerkThreshold = threshold;
+        _lastHudPerkProgress = available ? progress : -1f;
+    }
+
     private void RefreshBestValue(int best)
     {
         if (best == _lastBestShown) return;
@@ -1269,6 +1253,19 @@ public class GameUI : MonoBehaviour
             if (ui == null) continue;
             ui._lastBestShown = -1;
             if (ui._score != null) ui.RefreshBestValue(ui._score.Best);
+        }
+    }
+
+    /// <summary>Refreshes composed L10n.Get labels if startup continued via watchdog
+    /// before the asynchronous GameTexts preload finished.</summary>
+    public static void RefreshLocalizedRuntimeLabels()
+    {
+        for (int i = 0; i < _instances.Count; i++)
+        {
+            var ui = _instances[i];
+            if (ui == null) continue;
+            ui.RefreshHud();
+            ui.RefreshPilotBlock();
         }
     }
 
@@ -1327,22 +1324,22 @@ public class GameUI : MonoBehaviour
 
     private void PulseCombo()
     {
-        if (comboChip == null) return;
+        if (scoreHudPanel == null || scoreHudPanel.MultiplierRoot == null) return;
         StopCoroutine(nameof(PulseComboRoutine));
         StartCoroutine(PulseComboRoutine());
     }
 
     private IEnumerator PulseComboRoutine()
     {
-        RectTransform rt = comboChip.rectTransform;
+        RectTransform rt = scoreHudPanel.MultiplierRoot;
         float t = 0f;
-        float dur = 0.2f;
+        float dur = 0.18f;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(t / dur);
             float ease = Mathf.Sin(k * Mathf.PI);
-            rt.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 1.4f, ease);
+            rt.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 1.07f, ease);
             yield return null;
         }
         rt.localScale = Vector3.one;
@@ -1374,25 +1371,28 @@ public class GameUI : MonoBehaviour
     private void ShrinkCombo()
     {
         StopCoroutine(nameof(PulseComboRoutine));
-        if (comboChip == null || !comboChip.gameObject.activeSelf) return;
+        RefreshHud();
+        if (scoreHudPanel == null || scoreHudPanel.MultiplierRoot == null ||
+            (scoreHudPanel.CanvasGroup != null && scoreHudPanel.CanvasGroup.alpha <= 0f))
+            return;
         StartCoroutine(ShrinkComboRoutine());
     }
 
     private IEnumerator ShrinkComboRoutine()
     {
-        RectTransform rt = comboChip.rectTransform;
+        RectTransform rt = scoreHudPanel.MultiplierRoot;
         float t = 0f;
-        float dur = 0.2f;
+        float dur = 0.16f;
         Vector3 from = rt.localScale;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(t / dur);
-            rt.localScale = Vector3.Lerp(from, Vector3.one * 0.8f, k);
+            rt.localScale = Vector3.Lerp(from, Vector3.one * 0.88f, k);
             yield return null;
         }
         rt.localScale = Vector3.one;
-        RefreshHud(); // m=1 → чип скрывается
+        RefreshHud(); // сброс серии: возвращаем приглушённый x1
     }
 
     // ——— Пауза / Home ———

@@ -110,6 +110,22 @@ public class SettingsScreen : MonoBehaviour
 
     public bool IsOpen => _open;
 
+    /// <summary>
+    /// Корабль — объект МИРА, вне StartPanel: каскад детей меню его не достаёт.
+    /// Гасим его общей шиной ShipController.SetMenuVisual (тот же unscaled-время и кривые,
+    /// что у слайда меню). Логика живёт в ShipController — здесь только цель и тайминг.
+    /// </summary>
+    private static ShipController Ship => ShipController.Instance;
+
+    private void ApplyShipVisual(bool opening)
+    {
+        if (Ship == null) return;
+        if (opening) Ship.SetMenuVisual(0f, menuDur);
+        // Возврат меню идёт с menuReturnDelay — корабль возвращаем тем же таймингом.
+        else Ship.SetMenuVisual(1f, menuDur, menuReturnDelay);
+    }
+
+
     // ——— Настройка ссылок (вызывает билдер префаба и AstroDriftSceneSetup) ———
 
     public void Configure(CanvasGroup cg, Slider sfx, TMPro.TextMeshProUGUI sfxValue,
@@ -182,6 +198,7 @@ public class SettingsScreen : MonoBehaviour
         UiAnim.EnsureActive(canvasGroup);
         BlockMenu(true);
         SyncSlidersFromAudio();
+        ApplyShipVisual(opening: true);
         StartTransition(true);
         Analytics.Log("settings_opened");
     }
@@ -190,6 +207,7 @@ public class SettingsScreen : MonoBehaviour
     {
         if (!_open) return;
         _open = false;
+        ApplyShipVisual(opening: false);
         StartTransition(false);
         Analytics.Log("settings_closed");
     }

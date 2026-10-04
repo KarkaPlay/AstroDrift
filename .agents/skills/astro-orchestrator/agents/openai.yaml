@@ -1,0 +1,4 @@
+interface:
+  display_name: "AstroDrift — оркестратор"
+  short_description: "Координация разработки AstroDrift, приоритеты и приёмка."
+  default_prompt: "Используй $astro-orchestrator. Координируй команду AstroDrift для следующей задачи."

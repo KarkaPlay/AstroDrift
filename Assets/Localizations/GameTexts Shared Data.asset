@@ -363,6 +363,86 @@ MonoBehaviour:
     m_Key: reset_confirm_no
     m_Metadata:
       m_Items: []
+  - m_Id: 6964092274204672
+    m_Key: current_label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551338041344
+    m_Key: upgrade_soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178688
+    m_Key: upgrade_available
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178689
+    m_Key: upgrade_at_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178690
+    m_Key: upgrade_pilot_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178691
+    m_Key: upgrade_remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178692
+    m_Key: upgrade_auto_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178693
+    m_Key: upgrade_rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178694
+    m_Key: upgrade_next_reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178695
+    m_Key: upgrade_all_levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178696
+    m_Key: upgrade_more_soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178697
+    m_Key: upgrade_tree_complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178698
+    m_Key: upgrade_cosmetic_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178699
+    m_Key: upgrade_future_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178700
+    m_Key: upgrade_pickup_RapidFire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178701
+    m_Key: upgrade_pickup_SpreadShot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178702
+    m_Key: upgrade_pickup_Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9492138977910784
+    m_Key: upgrade_max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9516887661600768
+    m_Key: run_level_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194880
+    m_Key: menu_shop_soon
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

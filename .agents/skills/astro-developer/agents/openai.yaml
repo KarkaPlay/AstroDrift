@@ -1,0 +1,4 @@
+interface:
+  display_name: "AstroDrift — разработчик"
+  short_description: "Код, интеграция ассетов и проверка AstroDrift в Unity."
+  default_prompt: "Используй $astro-developer. Реализуй изменение AstroDrift и проверь его в Unity."

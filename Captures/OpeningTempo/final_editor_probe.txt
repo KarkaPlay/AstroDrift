@@ -1,0 +1,148 @@
+PASS
+PASS: Existing save XP/level/best preserved
+PASS: Pilot 0 Spread unlocked; Shield locked
+PASS: Large creates two medium; parent removed
+PASS: Two medium create four small
+PASS: Full large family: 7 kills / 140 base points / empty pool
+PASS: Cap 15: one available child slot after parent release
+PASS: Foreign global despawn/combo cannot change owned count
+PASS: Continue radius clear keeps count/pool consistent
+PASS: Overshoot opens first threshold only
+PASS: Perk freeze stops run time
+PASS: Accumulated second threshold opens after first choice without another kill
+PASS: Restart resets score/perks/world
+PASS: Runtime count matches active / <=15 at t=1
+PASS: Runtime count matches active / <=15 at t=2
+PASS: Runtime count matches active / <=15 at t=3
+PASS: Runtime count matches active / <=15 at t=4
+PASS: Runtime count matches active / <=15 at t=5
+PASS: Runtime count matches active / <=15 at t=6
+PASS: Runtime count matches active / <=15 at t=7
+PASS: Runtime count matches active / <=15 at t=8
+PASS: Runtime count matches active / <=15 at t=9
+PASS: Runtime count matches active / <=15 at t=10
+PASS: Runtime count matches active / <=15 at t=11
+PASS: Runtime count matches active / <=15 at t=12
+PASS: Runtime count matches active / <=15 at t=13
+PASS: Runtime count matches active / <=15 at t=14
+PASS: Runtime count matches active / <=15 at t=15
+PASS: Runtime count matches active / <=15 at t=16
+PASS: Runtime count matches active / <=15 at t=17
+PASS: Runtime count matches active / <=15 at t=18
+PASS: Runtime count matches active / <=15 at t=19
+PASS: Runtime count matches active / <=15 at t=20
+PASS: Runtime count matches active / <=15 at t=21
+PASS: Runtime count matches active / <=15 at t=22
+PASS: Runtime count matches active / <=15 at t=23
+PASS: Runtime count matches active / <=15 at t=24
+PASS: Runtime count matches active / <=15 at t=25
+PASS: Runtime count matches active / <=15 at t=26
+PASS: Runtime count matches active / <=15 at t=27
+PASS: Runtime count matches active / <=15 at t=28
+PASS: Runtime count matches active / <=15 at t=29
+PASS: Runtime count matches active / <=15 at t=30
+PASS: Runtime count matches active / <=15 at t=31
+PASS: Runtime count matches active / <=15 at t=32
+PASS: Runtime count matches active / <=15 at t=33
+PASS: Runtime count matches active / <=15 at t=34
+PASS: Runtime count matches active / <=15 at t=35
+PASS: Runtime count matches active / <=15 at t=36
+PASS: Runtime count matches active / <=15 at t=37
+PASS: Runtime count matches active / <=15 at t=38
+PASS: Runtime count matches active / <=15 at t=39
+PASS: Runtime count matches active / <=15 at t=40
+PASS: Runtime count matches active / <=15 at t=41
+PASS: Runtime count matches active / <=15 at t=42
+PASS: Runtime count matches active / <=15 at t=43
+PASS: Runtime count matches active / <=15 at t=44
+PASS: Runtime count matches active / <=15 at t=45
+PASS: Runtime count matches active / <=15 at t=46
+PASS: Runtime count matches active / <=15 at t=47
+PASS: Runtime count matches active / <=15 at t=48
+PASS: Runtime count matches active / <=15 at t=49
+PASS: Runtime count matches active / <=15 at t=50
+PASS: Runtime count matches active / <=15 at t=51
+PASS: Runtime count matches active / <=15 at t=52
+PASS: Runtime count matches active / <=15 at t=53
+PASS: Runtime count matches active / <=15 at t=54
+PASS: Runtime count matches active / <=15 at t=55
+PASS: Runtime count matches active / <=15 at t=56
+PASS: Runtime count matches active / <=15 at t=57
+PASS: Runtime count matches active / <=15 at t=58
+PASS: Runtime count matches active / <=15 at t=59
+PASS: Runtime count matches active / <=15 at t=60
+PASS: Death awards unchanged score/10 XP
+PASS: Continue preserves score/threshold/run time
+PASS: Repeated XP grant after Continue is idempotent
+1: visible=1 active=2 score=0 perks=0
+2: visible=2 active=3 score=0 perks=0
+3: visible=4 active=6 score=25 perks=0
+4: visible=4 active=7 score=25 perks=0
+5: visible=4 active=8 score=25 perks=0
+6: visible=4 active=7 score=25 perks=0
+7: visible=3 active=8 score=25 perks=0
+8: visible=5 active=9 score=25 perks=0
+9: visible=4 active=8 score=25 perks=0
+10: visible=6 active=10 score=25 perks=0
+11: visible=5 active=9 score=25 perks=0
+12: visible=6 active=9 score=25 perks=0
+13: visible=5 active=10 score=25 perks=0
+14: visible=4 active=10 score=25 perks=0
+15: visible=6 active=7 score=25 perks=0
+16: visible=4 active=9 score=25 perks=0
+17: visible=4 active=9 score=25 perks=0
+18: visible=6 active=8 score=25 perks=0
+19: visible=5 active=9 score=25 perks=0
+20: visible=5 active=9 score=25 perks=0
+21: visible=5 active=9 score=25 perks=0
+22: visible=4 active=9 score=25 perks=0
+23: visible=5 active=8 score=25 perks=0
+24: visible=6 active=7 score=25 perks=0
+25: visible=4 active=9 score=25 perks=0
+26: visible=5 active=8 score=25 perks=0
+27: visible=5 active=9 score=25 perks=0
+28: visible=4 active=8 score=25 perks=0
+29: visible=6 active=8 score=25 perks=0
+30: visible=5 active=8 score=25 perks=0
+31: visible=6 active=8 score=25 perks=0
+32: visible=5 active=9 score=25 perks=0
+33: visible=5 active=7 score=225 perks=1
+34: visible=6 active=8 score=225 perks=1
+35: visible=6 active=10 score=225 perks=1
+36: visible=7 active=9 score=225 perks=1
+37: visible=6 active=10 score=225 perks=1
+38: visible=5 active=10 score=225 perks=1
+39: visible=6 active=10 score=225 perks=1
+40: visible=7 active=11 score=225 perks=1
+41: visible=5 active=9 score=225 perks=1
+42: visible=5 active=8 score=425 perks=1
+43: visible=3 active=9 score=425 perks=1
+44: visible=3 active=9 score=425 perks=1
+45: visible=5 active=8 score=425 perks=1
+46: visible=4 active=8 score=425 perks=1
+47: visible=5 active=10 score=425 perks=1
+48: visible=5 active=9 score=425 perks=1
+49: visible=4 active=9 score=425 perks=1
+50: visible=5 active=8 score=425 perks=1
+51: visible=6 active=9 score=425 perks=1
+52: visible=6 active=8 score=625 perks=2
+53: visible=6 active=9 score=625 perks=2
+54: visible=5 active=9 score=625 perks=2
+55: visible=5 active=10 score=625 perks=2
+56: visible=5 active=9 score=625 perks=2
+57: visible=6 active=9 score=625 perks=2
+58: visible=5 active=9 score=625 perks=2
+59: visible=4 active=8 score=625 perks=2
+60: visible=4 active=8 score=625 perks=2
+Explicit pickups=0
+Conditions: Editor, invulnerable straight flight, auto choices/pickups; not player metrics
+Final parameters: front bias .80; half angle25; thresholds200/600/1500/5000/8000/12000/17000/23000/30000; seed110.
+Supplement: deterministic Spread+Rapid OnPickedUp ->3 bullets +/-15deg, after8.1scaled seconds both expired (7/5second configured effects).
+Heading invariant:60 positions at world1000/2000 and ship heading0/90/180deg; all forced-front samples within25deg; state/config/RNG restored.
+Natural1HP probe seed111: straight flight survived31.49seconds,35score; single Editor probe, not player early-death distribution.
+Upgrade tree rebuilt in Play Mode:21rows,23cards; Card_SpreadShot atL0; L4 reward count0 (no fictitious future reward).
+True PlayerPrefs baseline before and after final isolated probe: XP5785 / Best31865 / StartShieldDate empty; equal.
+Final minute: first choice33s; second52s; score625; visible median5/max7; active max11; explicit pickups0.
+Not verified: player first-choice15-25s, player pickup collection, target-device FPS,180s run, target build (existing Android Resolver Resolution Failed).
+Final pause invariant PASS: score650 -> choose200; manual freeze blocks next offer in GM.Update; unfreeze opens600 without another kill. Guard !TimeFreeze.Frozen compiled and verified in Play Mode.
+Temporary OpeningTempoVerification.cs and .meta removed after successful checks; real managers restored and Editor returned to Edit Mode.

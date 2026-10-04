@@ -107,8 +107,10 @@ public static class LocalizationValidator
         "best_label",       // подпись рекорда (меню + DeathScorePanel)
         "best_value",       // чистое число рекорда (меню + DeathScorePanel)
         "xp_gain",          // GameUI.StartXpGain (§7)
+        "run_level_up",
         "level_up_line",    // GameUI — капшн LevelCard при левел-апе (§8)
         "pilot_level_label",
+        "current_label",    // UpgradeScreenBuilder — подпись текущего уровня на шкале «ПРОКАЧКА»
     };
 
     // --- 5. Ключи, проставляемые AstroDriftSceneSetup (карта §8.2) -------------------------------

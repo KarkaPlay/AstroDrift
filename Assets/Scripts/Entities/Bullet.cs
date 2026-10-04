@@ -10,10 +10,12 @@ public class Bullet : Poolable
     private float _speed;
     private int _pierce; // перк Piercing Shots (§15.2): сколько врагов пробивает после первого
 
-    public void Spawn(Vector3 pos, Vector2 dir, float speed, float life, int pierce = 0)
+    public void Spawn(Vector3 pos, Vector2 dir, float speed, float life, int pierce = 0, float radius = -1f)
     {
         _pierce = pierce;
         transform.position = pos;
+        if (radius > 0f && TryGetComponent<CircleCollider2D>(out var collider))
+            collider.radius = radius;
         // Пуля берётся из пула: без Clear() в трейле остаётся последняя точка
         // прошлой жизни, и при выстреле от позиции спавна тянется лишняя линия.
         // autodestruct обязан быть выключен: с ним TrailRenderer уничтожает ВСЁ

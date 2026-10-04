@@ -9,10 +9,16 @@ using UnityEngine.Localization;
 [CreateAssetMenu(fileName = "PickupConfig", menuName = "AstroDrift/PickupConfig")]
 public class PickupConfig : ScriptableObject
 {
-    public float pickupLifetime = 6f;          // сек на земле до исчезновения
+    public float pickupLifetime = 8f;          // сек на земле до исчезновения
     public float pickupBlinkLastSeconds = 2f;  // мигать последние N сек
     public float pickupRadius = 0.35f;         // коллайдер
-    public int maxActiveEffects = 2;           // одновременных временных эффектов
+    public int maxActiveEffects = 2;           // уникальных типов временных эффектов
+    [Min(1)] public int maxRapidFireStacks = 2;
+    [Min(1)] public int maxSpreadShotStacks = 3;
+    [Min(1)] public int maxShieldCharges = 3;
+    [Min(0.01f)] public float rapidFireIntervalMultiplier = 0.5f;
+    [Min(0.01f)] public float minimumFireInterval = 0.08f;
+    [Min(0f)] public float spreadHalfAnglePerAdditionalStack = 7.5f;
     [Tooltip("Лимит пикапов на земле одновременно (GDD §6). Спавнер ждёт деспавна.")]
     public int maxPickupsOnGround = 4;
     public PickupDef[] pickups = Array.Empty<PickupDef>();

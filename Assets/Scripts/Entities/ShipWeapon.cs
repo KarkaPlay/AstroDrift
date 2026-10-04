@@ -13,8 +13,11 @@ public class ShipWeapon : MonoBehaviour
     private float _cooldown;
     private ShipController _ship;
     private Transform _poolParent;
-    private float _spread; // пикап Spread Shot (§4.6): угол веера, 0 = выключен
-    private bool _rapidFire; // пикап Rapid Fire (§4.6): fireInterval ×0.5
+    private int _spreadStacks; // число активных стак-таймеров Spread Shot
+    private float _spreadHalfAnglePerAdditionalStack = 7.5f;
+    private int _rapidFireStacks; // число активных стак-таймеров Rapid Fire
+    private float _rapidFireIntervalMultiplier = 0.5f;
+    private float _minimumFireInterval = 0.08f;
 
     public void Init(GameConfig cfg, ShipController ship, Transform poolParent)
     {
@@ -34,8 +37,6 @@ public class ShipWeapon : MonoBehaviour
     {
         var go = Instantiate(bulletPrefab, _poolParent);
         go.name = "Bullet";
-        var col = go.GetComponent<CircleCollider2D>();
-        col.radius = PerkManager.Instance != null ? PerkManager.Instance.BulletRadius : config.bulletRadius;
         return go.GetComponent<Bullet>();
     }
 
@@ -52,8 +53,7 @@ public class ShipWeapon : MonoBehaviour
         {
             Fire();
             var pk = PerkManager.Instance;
-            float interval = pk != null ? pk.FireInterval : config.fireInterval;
-            _cooldown = _rapidFire ? interval * 0.5f : interval;
+            _cooldown = EffectiveFireInterval(pk);
         }
     }
 
@@ -64,13 +64,21 @@ public class ShipWeapon : MonoBehaviour
         int pierce = perks != null ? perks.PierceCount : 0;
 
         // Spread Shot (пикап §4.6): 3 снаряда веером ±15°; иначе одиночный
-        float[] angles = _spread > 0f ? new[] { 0f, _spread, -_spread } : new[] { 0f };
+        int bulletCount = _spreadStacks > 0 ? 1 + _spreadStacks * 2 : 1;
+        float halfAngle = _spreadStacks > 0
+            ? 15f + (_spreadStacks - 1) * _spreadHalfAnglePerAdditionalStack
+            : 0f;
         Vector2 baseDir = _ship.transform.up;
-        for (int i = 0; i < angles.Length; i++)
+        float bulletRadius = perks != null ? perks.BulletRadius : config.bulletRadius;
+        for (int i = 0; i < bulletCount; i++)
         {
             var bullet = _pool.Get() as Bullet;
-            Vector2 dir = Rotate(baseDir, angles[i]);
-            bullet.Spawn(_ship.transform.position + (Vector3)(baseDir * 0.35f), dir, speed, config.bulletLife, pierce);
+            float angle = bulletCount > 1
+                ? Mathf.Lerp(-halfAngle, halfAngle, i / (float)(bulletCount - 1))
+                : 0f;
+            Vector2 dir = Rotate(baseDir, angle);
+            bullet.Spawn(_ship.transform.position + (Vector3)(baseDir * 0.35f), dir,
+                speed, config.bulletLife, pierce, bulletRadius);
         }
         AudioManager.Instance?.PlayShot();
 
@@ -85,17 +93,35 @@ public class ShipWeapon : MonoBehaviour
         return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
     }
 
-    /// <summary>Пикап Spread Shot (§4.6): 3 снаряда веером ±spreadDeg. 0 = одиночный выстрел.</summary>
-    public void SetSpread(float spreadDeg) => _spread = spreadDeg;
+    /// <summary>Обновляет активные стаки веера. 1/2/3 стака = 3/5/7 пуль.</summary>
+    public void SetSpreadStacks(int stacks, float halfAnglePerAdditionalStack)
+    {
+        _spreadStacks = Mathf.Max(0, stacks);
+        _spreadHalfAnglePerAdditionalStack = Mathf.Max(0f, halfAnglePerAdditionalStack);
+    }
 
-    /// <summary>Пикап Rapid Fire (§4.6): интервал стрельбы ×0.5. Оптимизация поверх перков FireRate.</summary>
-    public void SetRapidFire(bool active) => _rapidFire = active;
+    /// <summary>Пикап Rapid Fire стакуется поверх уже рассчитанного интервала перков.</summary>
+    public void SetRapidFireStacks(int stacks, float intervalMultiplier, float minimumInterval)
+    {
+        _rapidFireStacks = Mathf.Max(0, stacks);
+        _rapidFireIntervalMultiplier = Mathf.Clamp(intervalMultiplier, 0.01f, 1f);
+        _minimumFireInterval = Mathf.Max(0.01f, minimumInterval);
+        if (_cooldown > 0f)
+            _cooldown = Mathf.Min(_cooldown, EffectiveFireInterval(PerkManager.Instance));
+    }
+
+    private float EffectiveFireInterval(PerkManager perks)
+    {
+        float interval = perks != null ? perks.FireInterval : config.fireInterval;
+        if (_rapidFireStacks > 0)
+            interval *= Mathf.Pow(_rapidFireIntervalMultiplier, _rapidFireStacks);
+        return Mathf.Max(_minimumFireInterval, interval);
+    }
 
     /// <summary>Перезапуск забега: гасим активные пули (иначе улетают в бесконечность), сброс кулдауна.</summary>
     public void ResetWeapon()
     {
         _pool.ReleaseAll();
         _cooldown = 0f;
-        _spread = 0f;
     }
 }

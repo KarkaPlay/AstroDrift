@@ -115,7 +115,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130946
-    m_Localized: BULLET SPEED+
+    m_Localized: PROJECTILE ACCELERATOR
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130947
@@ -123,7 +123,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130948
-    m_Localized: FIRE RATE+
+    m_Localized: PULSE CAPACITOR
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130949
@@ -131,7 +131,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130950
-    m_Localized: TURN SPEED+
+    m_Localized: TURN SIGNALS
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130951
@@ -139,7 +139,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713856
-    m_Localized: COMBO EXTENSION
+    m_Localized: COMBO BUFFER
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713857
@@ -147,7 +147,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713858
-    m_Localized: BIGGER BULLETS
+    m_Localized: BARREL CALIBRATOR
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713859
@@ -155,7 +155,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713860
-    m_Localized: SCORE MULTIPLIER+
+    m_Localized: TACTICAL SCORING COMPUTER
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713861
@@ -163,7 +163,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713862
-    m_Localized: MISSILE JAMMER
+    m_Localized: MISSILE ECM
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713863
@@ -171,7 +171,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713864
-    m_Localized: PIERCING SHOTS
+    m_Localized: PENETRATOR CORE
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713865
@@ -191,19 +191,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713869
-    m_Localized: 'Perk: Bullet Speed+'
+    m_Localized: 'Module: Projectile Accelerator'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713870
-    m_Localized: 'Perk: Fire Rate+'
+    m_Localized: 'Module: Pulse Capacitor'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713871
-    m_Localized: 'Perk: Turn Speed+'
+    m_Localized: 'Module: Turn Signals'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713872
-    m_Localized: 'Perk: Combo Extension'
+    m_Localized: 'Module: Combo Buffer'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713873
@@ -211,15 +211,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713874
-    m_Localized: 'Perk: Bigger Bullets'
+    m_Localized: 'Module: Barrel Calibrator'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713875
-    m_Localized: 'Perk: Score Multiplier+'
+    m_Localized: 'Module: Tactical Scoring Computer'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713876
-    m_Localized: 'Perk: Missile Jammer'
+    m_Localized: 'Module: Missile ECM'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713877
@@ -227,7 +227,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713878
-    m_Localized: 'Perk: Piercing Shots'
+    m_Localized: 'Module: Penetrator Core'
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713879
@@ -364,6 +364,86 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6644724164190211
     m_Localized: NO
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6964092274204672
+    m_Localized: CURRENT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551338041344
+    m_Localized: COMING SOON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178688
+    m_Localized: AVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178689
+    m_Localized: UNLOCKS AT LEVEL {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178690
+    m_Localized: PILOT LEVEL {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178691
+    m_Localized: Level {0} in {1} XP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178692
+    m_Localized: Rewards unlock automatically as your pilot level grows.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178693
+    m_Localized: LEVEL REWARDS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178694
+    m_Localized: NEXT REWARD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178695
+    m_Localized: All reward levels reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178696
+    m_Localized: More rewards coming later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178697
+    m_Localized: You've reached the final reward level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178698
+    m_Localized: "Cosmetic reward \xB7 changes your appearance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178699
+    m_Localized: "New feature \xB7 coming in a future update"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178700
+    m_Localized: "Temporary rapid fire \xB7 {0} sec."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178701
+    m_Localized: "Temporary spread shot \xB7 {0} sec."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9488551384178702
+    m_Localized: Shield absorbs one hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9492138977910784
+    m_Localized: MAX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9516887661600768
+    m_Localized: LEVEL {0} REACHED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194880
+    m_Localized: Coming soon
     m_Metadata:
       m_Items: []
   references:

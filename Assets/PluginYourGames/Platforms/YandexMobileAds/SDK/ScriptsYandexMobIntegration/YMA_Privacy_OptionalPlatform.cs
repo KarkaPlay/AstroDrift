@@ -1,3 +1,4 @@
+#if YandexMobileAdsPlatform_yg
 namespace YG.Insides
 {
     using YandexMobileAds;
@@ -15,3 +16,4 @@ namespace YG.Insides
         public void SetAgeRestricted(bool ageRestricted) => YandexAds.SetAgeRestricted(ageRestricted);
     }
 }
+#endif

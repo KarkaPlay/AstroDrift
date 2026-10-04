@@ -10,7 +10,7 @@ using UnityEngine.Serialization;
 public class GameConfig : ScriptableObject
 {
     [Header("Корабль (GDD §4.1 / §2)")]
-    public float shipSpeed = 5f;            // 5 ю/с (стартовая; дальше — Difficulty)
+    public float shipSpeed = 3.2f;          // стартовая скорость; дальше — Difficulty
     public float shipAngularSpeed = 180f;   // 180°/с (тюнинг 120–240)
     public float shipRadius = 0.25f;        // прощающий хитбокс
     [Tooltip("НЕ ИСПОЛЬЗУЕТСЯ: старт без неуязвимости/мигания (решение владельца). Поле оставлено для совместимости ассета; мигает только неуязвимость после continue")]
@@ -27,9 +27,11 @@ public class GameConfig : ScriptableObject
     public AsteroidSizeDef[] asteroidSizes = Array.Empty<AsteroidSizeDef>();
     public float asteroidSpawnMargin = 3f;      // за экраном: orthoSize + 3
     public float asteroidDespawnMargin = 8f;    // деспавн: orthoSize + 8
-    public float firstAsteroidDelay = 3f;       // первый астероид на 3-й секунде по курсу
+    public float firstAsteroidDelay = 1f;       // не раньше безопасной зоны систем
     public float minSpawnDistance = 2.5f;       // мин. дистанция между спавнами
     public int maxAsteroids = 15;               // лимит
+    [Range(0f, 1f)] public float asteroidFrontBias = 0.8f;
+    [Range(0f, 180f)] public float asteroidFrontHalfAngle = 25f;
     public float hitFlashTime = 0.03f;          // вспышка белым (≈1 кадр)
     public float hitShakeAmplitude = 0.05f;     // тряска позиции
     public float hitShakeDuration = 0.04f;      // ≈2 кадра
@@ -54,7 +56,7 @@ public class GameConfig : ScriptableObject
 
     [Header("Перки и левелапы (GDD §15, Волна 1)")]
     [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: следующий = последний + (последняя разница + 1000)")]
-    public int[] levelUpScoreThresholds = { 1000, 2500, 5000, 8000, 12000, 17000, 23000, 30000 };
+    public int[] levelUpScoreThresholds = { 200, 600, 1500, 5000, 8000, 12000, 17000, 23000, 30000 };
 
     [Header("Rewarded: стартовый щит (GDD §10.1/§4.6)")]
     [Tooltip("false = точка выключена целиком (кнопки нет)")]

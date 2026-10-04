@@ -64,6 +64,12 @@
             height: 100%;
             background: #fff;
         }
+
+        /* EmptyWebGL logo marker is required by the YG2 build modifier, but itch
+           has no logo asset. Keep the marker hidden if the modifier leaves it in. */
+        #unity-logo {
+            display: none;
+        }
     </style>
 
     <!-- Yandex.Metrika здесь НЕ инициализируется: счётчик и ym() приходят
@@ -86,9 +92,8 @@
                 </div>
             </div>
         </div>
-        <!-- Маркеры совместимости с модификаторами шаблона EmptyWebGL:
-             без них SetLogoImageFormat() пишет LogError, SetBackgroundFormat() — LogWarning.
-             При logoImageFormat = No (текущая настройка) этот блок удаляется из билда. -->
+        <!-- Маркер нужен модификатору YG2 EmptyWebGL; если он останется в итоговом HTML,
+             #unity-logo скрыт стилем выше, так как itch не поставляет этот файл. -->
         <div id="unity-logo"><img src="Images/logo.png"></div>
     </div>
 

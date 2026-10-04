@@ -1,3 +1,4 @@
+#if YandexMobileAdsPlatform_yg
 #if BannerAdv_yg
 namespace YG
 {
@@ -68,4 +69,6 @@ namespace YG
         public void HandleAdClicked(object sender, EventArgs args) => YG2.onBannerClicked?.Invoke();
     }
 }
+#endif
+
 #endif

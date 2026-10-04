@@ -53,14 +53,14 @@ public class Pickup : Poolable
     {
         _def = def;
         transform.position = pos;
-        _life = _cfg != null ? _cfg.pickupLifetime : 6f;
+        _life = _cfg != null ? _cfg.pickupLifetime : 8f;
         MaterialProvider.SetColor(_renderer, def.color); // без клонирования общего материала
         gameObject.SetActive(true);
     }
 
     private void Update()
     {
-        float lifetime = _cfg != null ? _cfg.pickupLifetime : 6f;
+        float lifetime = _cfg != null ? _cfg.pickupLifetime : 8f;
         float blink = _cfg != null ? _cfg.pickupBlinkLastSeconds : 2f;
         _life -= Time.deltaTime;
         if (_life <= 0f) { Release(); return; }

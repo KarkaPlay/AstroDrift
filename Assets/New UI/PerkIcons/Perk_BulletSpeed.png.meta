@@ -129,10 +129,10 @@ TextureImporter:
       name: Perk_BulletSpeed_0
       rect:
         serializedVersion: 2
-        x: 27
-        y: 58
-        width: 119
-        height: 139
+        x: 0
+        y: 0
+        width: 256
+        height: 256
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

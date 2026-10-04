@@ -26,6 +26,10 @@ namespace RuStore.Editor
         private const string StoreDefine = "STORE_RUSTORE";
         private const string PlatformDefine = "YandexMobileAdsPlatform_yg";
         private const string ExpectedPlatform = "YandexMobileAds";
+        private static readonly string[] RequiredPluginDefines =
+        {
+            "RewardedAdv_yg", "InterstitialAdv_yg", "BannerAdv_yg"
+        };
 
         public int callbackOrder => -999;
 
@@ -47,6 +51,17 @@ namespace RuStore.Editor
                     $"В активных defines нет '{StoreDefine}' и/или '{PlatformDefine}'.\n" +
                     "Проверь m_ScriptingDefines в Assets/Settings/Build Profiles/RuStore.asset " +
                     "(нужно m_HasScriptingDefines: 1; Unity объединяет defines профиля с глобальными).");
+            }
+
+            foreach (string required in RequiredPluginDefines)
+            {
+                if (!HasDefine(defines, required))
+                {
+                    throw new BuildFailedException(
+                        $"[RuStoreBuildGuard] Для PluginYG не включён обязательный define '{required}'.\n" +
+                        "Активируй профиль RuStore, выполни Tools/AstroDrift/Platform/Prepare Active Build Profile, " +
+                        "дождись компиляции и повтори проверку.");
+                }
             }
 
             var platform = YG.InfoYG.Inst()?.Basic?.platform;

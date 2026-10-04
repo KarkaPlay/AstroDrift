@@ -1,0 +1,4 @@
+interface:
+  display_name: "AstroDrift — геймдизайнер"
+  short_description: "Механики, баланс, метрики и монетизация AstroDrift."
+  default_prompt: "Используй $astro-game-designer. Подготовь проверяемую спецификацию механики AstroDrift."

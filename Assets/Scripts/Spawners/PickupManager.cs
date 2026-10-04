@@ -5,11 +5,17 @@ using UnityEngine;
 /// <summary>
 /// Пикапы (GDD §4.6/§6): дроп из убитых врагов (один ролл на таблицу дропа × pickupDropMultiplier
 /// фазы), гейт PilotProgressManager.IsUnlocked (двойной гейт §15.4), максимум 4 на земле,
-/// максимум maxActiveEffects временных эффектов (новый заменяет самый старый), Shield — стак 1.
-/// Эффекты: Rapid Fire = fireInterval ×0.5; Spread Shot = 3 снаряда ±15°; Shield = 1 удар.
+/// максимум maxActiveEffects уникальных типов временных эффектов; все эффекты стакуются отдельно.
 /// </summary>
 public class PickupManager : MonoBehaviour
 {
+    private sealed class TimedEffectStack
+    {
+        public PickupType type;
+        public float timeLeft;
+        public long order;
+    }
+
     public static PickupManager Instance { get; private set; }
 
     [SerializeField] private PickupConfig config;
@@ -17,9 +23,11 @@ public class PickupManager : MonoBehaviour
 
     private ObjectPool _pool;
     private readonly List<Pickup> _onGround = new List<Pickup>();
-    private readonly List<(PickupType type, float timeLeft)> _effects = new List<(PickupType, float)>();
+    private readonly List<TimedEffectStack> _effects = new List<TimedEffectStack>();
+    private long _nextEffectOrder;
 
-    public bool HasShield { get; private set; } // механический щит (пикап или rewarded-стартовый, §4.6)
+    public int ShieldCharges { get; private set; }
+    public bool HasShield => ShieldCharges > 0; // механический щит (пикап или rewarded-стартовый, §4.6)
 
     public void Init(PickupConfig cfg, DifficultyConfig diff, Transform poolParent)
     {
@@ -52,12 +60,18 @@ public class PickupManager : MonoBehaviour
     {
         _pool.ReleaseAll();
         _onGround.Clear();
+        // Новый забег гасит временные модификаторы. Очистку делаем первой, чтобы
+        // пересчёт оружия увидел ноль оставшихся стаков. Оба вызова безусловны:
+        // это также лечит возможный рассинхрон weapon state и списка таймеров.
         _effects.Clear();
-        HasShield = false;
+        ApplyEffectState(PickupType.RapidFire);
+        ApplyEffectState(PickupType.SpreadShot);
+        _nextEffectOrder = 0;
+        ShieldCharges = 0;
     }
 
     /// <summary>Rewarded-стартовый щит (§4.2): тот же механический щит, что пикап Shield.</summary>
-    public void GrantStartShield() => HasShield = true;
+    public void GrantStartShield() => AddShieldCharge();
 
     // ——— Дроп: один ролл на таблицу дропа убитого врага (GDD §4.6) ———
 
@@ -103,8 +117,8 @@ public class PickupManager : MonoBehaviour
             Debug.Log($"[PickupDebug] {def.type}: заблокирован гейтом (pilotLevel={pilot?.PilotLevel ?? -1}, unlockedByDefault={def.unlockedByDefault})");
 #endif
         if (!unlocked) return false;
-        // Shield: стак максимум 1 — пока щит активен, второй не выпадает (§4.6)
-        if (def.type == PickupType.Shield && HasShield) return false;
+        // Щит может выпадать, пока не набран настроенный предел зарядов.
+        if (def.type == PickupType.Shield && ShieldCharges >= MaxShieldCharges) return false;
         TrySpawnPickup(def, pos);
         return true;
     }
@@ -135,19 +149,18 @@ public class PickupManager : MonoBehaviour
             if (_onGround[i] == null || !_onGround[i].gameObject.activeInHierarchy)
                 _onGround.RemoveAt(i);
 
-        // Временные эффекты тикают только в Playing (фриз/пауза стоят — timeScale=0 останавливает ниже)
+        // На экране смерти эффекты заморожены; Continue возобновит их с остатка.
         if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
 
         for (int i = _effects.Count - 1; i >= 0; i--)
         {
-            var e = _effects[i];
-            e.timeLeft -= Time.deltaTime;
-            if (e.timeLeft <= 0f)
+            _effects[i].timeLeft -= Time.deltaTime;
+            if (_effects[i].timeLeft <= 0f)
             {
-                ApplyEffectState(e.type, false);
+                PickupType expiredType = _effects[i].type;
                 _effects.RemoveAt(i);
+                ApplyEffectState(expiredType);
             }
-            else _effects[i] = e;
         }
     }
 
@@ -165,7 +178,7 @@ public class PickupManager : MonoBehaviour
             ParticlePool.Instance.Burst(pos, def.color, 8, 1.2f, 2.5f, 0.5f, 0.15f, 0.3f);
         if (FloatingTextPool.Instance != null)
         {
-            string name = def.name.GetLocalizedString(); // синхронное чтение (§3.3); "" — проверка N3
+            string name = L10n.GetLocalizedString(def.name); // no sync Addressables load; empty → pickup type fallback
             FloatingTextPool.Instance.Spawn(pos + Vector3.up * 1.0f,
                 string.IsNullOrEmpty(name) ? def.type.ToString() : name, def.color, 3.8f, 0.9f);
         }
@@ -173,54 +186,117 @@ public class PickupManager : MonoBehaviour
 
         if (def.type == PickupType.Shield)
         {
-            HasShield = true; // до использования, стак 1
+            AddShieldCharge();
             return;
         }
 
-        // Не более maxActiveEffects временных эффектов; новый заменяет самый старый (§4.6)
-        int limit = Mathf.Max(1, config.maxActiveEffects);
-        if (_effects.Count >= limit)
+        // Лимит относится к уникальным типам. Повтор эффекта добавляет независимый таймер.
+        int activeStacks = CountStacks(def.type);
+        if (activeStacks >= StackCap(def.type))
         {
-            var oldest = _effects[0];
-            ApplyEffectState(oldest.type, false);
-            _effects.RemoveAt(0);
+            // На cap повторный pickup продлевает стак, который истёк бы первым.
+            int nearestExpiry = FindNearestExpiryStack(def.type);
+            if (nearestExpiry >= 0) _effects[nearestExpiry].timeLeft += Mathf.Max(0f, def.duration);
+            ApplyEffectState(def.type);
+            return;
         }
-        // Повторный подбор того же типа продлевает (перезапись таймера)
-        for (int i = 0; i < _effects.Count; i++)
+
+        bool newType = activeStacks == 0;
+        int uniqueTypeLimit = config != null ? Mathf.Max(1, config.maxActiveEffects) : 2;
+        if (newType && CountActiveTypes() >= uniqueTypeLimit)
         {
-            if (_effects[i].type == def.type)
-            {
-                _effects[i] = (def.type, def.duration);
-                ApplyEffectState(def.type, true);
-                return;
-            }
+            PickupType oldestType = FindOldestType();
+            _effects.RemoveAll(e => e.type == oldestType);
+            ApplyEffectState(oldestType);
         }
-        _effects.Add((def.type, def.duration));
-        ApplyEffectState(def.type, true);
+
+        _effects.Add(new TimedEffectStack
+        {
+            type = def.type,
+            timeLeft = Mathf.Max(0f, def.duration),
+            order = _nextEffectOrder++
+        });
+        ApplyEffectState(def.type);
     }
 
     /// <summary>Поглощение удара щитом: true — удар поглощён (корабль не умирает).</summary>
     public bool TryAbsorbHitWithShield()
     {
         if (!HasShield) return false;
-        HasShield = false; // щит ломается (стак 1)
+        ShieldCharges = Mathf.Max(0, ShieldCharges - 1);
         var ship = ShipController.Instance;
         if (ship != null && ParticlePool.Instance != null)
             ParticlePool.Instance.Burst(ship.transform.position, Palette.PickupShield, 10, 1.5f, 3f, 0.5f, 0.12f, 0.25f);
         return true;
     }
 
-    private void ApplyEffectState(PickupType type, bool active)
+    private int MaxShieldCharges => config != null ? Mathf.Max(1, config.maxShieldCharges) : 3;
+
+    private void AddShieldCharge() => ShieldCharges = Mathf.Min(MaxShieldCharges, ShieldCharges + 1);
+
+    private int StackCap(PickupType type)
+    {
+        if (config == null) return type == PickupType.RapidFire ? 2 : 3;
+        return type == PickupType.RapidFire
+            ? Mathf.Max(1, config.maxRapidFireStacks)
+            : Mathf.Max(1, config.maxSpreadShotStacks);
+    }
+
+    private int CountStacks(PickupType type)
+    {
+        int count = 0;
+        for (int i = 0; i < _effects.Count; i++)
+            if (_effects[i].type == type) count++;
+        return count;
+    }
+
+    private int CountActiveTypes()
+    {
+        bool rapid = false, spread = false;
+        for (int i = 0; i < _effects.Count; i++)
+        {
+            rapid |= _effects[i].type == PickupType.RapidFire;
+            spread |= _effects[i].type == PickupType.SpreadShot;
+        }
+        return (rapid ? 1 : 0) + (spread ? 1 : 0);
+    }
+
+    private int FindNearestExpiryStack(PickupType type)
+    {
+        int nearest = -1;
+        for (int i = 0; i < _effects.Count; i++)
+            if (_effects[i].type == type && (nearest < 0 || _effects[i].timeLeft < _effects[nearest].timeLeft))
+                nearest = i;
+        return nearest;
+    }
+
+    private PickupType FindOldestType()
+    {
+        long oldestOrder = long.MaxValue;
+        PickupType oldestType = PickupType.RapidFire;
+        for (int i = 0; i < _effects.Count; i++)
+        {
+            if (_effects[i].order >= oldestOrder) continue;
+            oldestOrder = _effects[i].order;
+            oldestType = _effects[i].type;
+        }
+        return oldestType;
+    }
+
+    private void ApplyEffectState(PickupType type)
     {
         var weapon = ShipController.Instance != null ? ShipController.Instance.GetComponent<ShipWeapon>() : null;
         if (weapon == null) return;
         switch (type)
         {
             case PickupType.RapidFire:
-                weapon.SetRapidFire(active);
+                weapon.SetRapidFireStacks(CountStacks(type),
+                    config != null ? config.rapidFireIntervalMultiplier : 0.5f,
+                    config != null ? config.minimumFireInterval : 0.08f);
                 break;
             case PickupType.SpreadShot:
-                weapon.SetSpread(active ? 15f : 0f); // веер ±15° (GDD §4.6)
+                weapon.SetSpreadStacks(CountStacks(type),
+                    config != null ? config.spreadHalfAnglePerAdditionalStack : 7.5f);
                 break;
         }
     }

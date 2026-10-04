@@ -472,12 +472,10 @@ public class PerkChoiceUI : MonoBehaviour
         AudioManager.Instance?.PlayPerkLevelUp();
     }
 
-    /// <summary>Синхронное чтение для флоатера (§3.3): пустая ссылка/неготовая таблица
-    /// дают "" (N3), поэтому проверка — IsNullOrEmpty.</summary>
+    /// <summary>Для флоатера читает только готовый GameTexts cache; до готовности — ID fallback.</summary>
     private static string PerkTitle(PerkDefinition def)
     {
-        string s = def.title.GetLocalizedString();
-        return string.IsNullOrEmpty(s) ? def.id.ToString() : s;
+        return L10n.GetLocalizedString(def.title, def.id.ToString());
     }
 
     public void Hide()

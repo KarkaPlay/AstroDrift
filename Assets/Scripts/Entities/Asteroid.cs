@@ -24,6 +24,17 @@ public class Asteroid : Poolable
     private bool _active;
 
     public AsteroidSize Size => _size;
+    public event System.Action<Asteroid> Returned;
+
+    public override void Release()
+    {
+        bool wasActive = gameObject.activeSelf;
+        _active = false;
+        base.Release();
+        if (wasActive) Returned?.Invoke(this);
+    }
+
+    public override void OnPoolReleaseAll() => _active = false;
 
     public void Init(GameConfig cfg)
     {
@@ -84,6 +95,7 @@ public class Asteroid : Poolable
     /// <summary>Попадание снаряда. Возвращает true, если астероид уничтожен.</summary>
     public bool Hit(int damage, Vector3 hitPoint)
     {
+        if (!_active) return false;
         _hp -= damage;
         if (_hp <= 0)
         {
@@ -102,21 +114,24 @@ public class Asteroid : Poolable
     {
         _active = false;
         Vector2 center = transform.position;
+        AsteroidSize size = _size;
+        AsteroidSize childSize = _childSize;
+        int childCount = _childCount;
+
+        // Освободить родителя и его место в счётчике ДО выдачи дочерних объектов.
+        Release();
+        GameEvents.RaiseAsteroidDestroyed(center, size);
 
         // Осколки разлетаются из центра со скоростью 2–3 ю/с в противоположных направлениях (GDD §4.3)
-        GameConfig.AsteroidSizeDef childDef = GetDef(_childSize);
+        GameConfig.AsteroidSizeDef childDef = GetDef(childSize);
         Vector2 splitDir = Random.insideUnitCircle.normalized;
         float splitSpeed = Random.Range(2f, 3f);
-        for (int i = 0; i < _childCount; i++)
+        for (int i = 0; i < childCount; i++)
         {
             Vector2 d = Quaternion.Euler(0f, 0f, i * 180f + Random.Range(-25f, 25f)) * splitDir;
             Vector3 childPos = new Vector3(center.x, center.y, 0f) + (Vector3)(d * (childDef.radius + 0.25f));
-            GameEvents.RaiseSpawnAsteroid(_childSize, childPos, d, splitSpeed, Random.Range(20f, 90f));
+            GameEvents.RaiseSpawnAsteroid(childSize, childPos, d, splitSpeed, Random.Range(20f, 90f));
         }
-
-        // Частицы + очки + звук (через события — слушают GameManager/VFX/Audio)
-        GameEvents.RaiseAsteroidDestroyed(center, _size);
-        Release();
     }
 
     private void Update()

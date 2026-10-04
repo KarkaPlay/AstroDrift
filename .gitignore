@@ -10,6 +10,12 @@
 /[Bb]uilds/
 /[Ll]ogs/
 /[Dd]ocs/
+# Versioned studio guidance and production specifications.
+!/Docs/
+/Docs/*
+!/Docs/Studio/
+!/Docs/GameDesign/
+!/Docs/Art/
 /[Uu]ser[Ss]ettings/
 *.log
 

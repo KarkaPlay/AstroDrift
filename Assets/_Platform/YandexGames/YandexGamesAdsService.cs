@@ -17,16 +17,19 @@ using YG;
 /// </summary>
 public sealed class YandexGamesAdsService : IAdsService
 {
-    private const string RewardId = "continue";
     private const float InterstitialOpenWatchdog = 4f; // плагин молча не открыл рекламу → не вешаем «Домой»
+    private const float RewardedOpenWatchdog = 30f; // даём медленному SDK открыть показ; без open завершаем без награды
+    private const float RewardedRetryCooldown = 15f;
 
     public event Action InterstitialClosed;
-    public bool IsRewardedReady => YG2.isSDKEnabled && !YG2.nowAdsShow && !_rewardedShowing;
+    public bool IsRewardedReady => YG2.isSDKEnabled && !YG2.nowAdsShow && !_rewarded.IsPending &&
+                                   !_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble);
 
     private bool _interShowing, _interOpened;
-    private bool _rewardedShowing, _rewarded;
-    private Action<bool> _onRewardedResult;
-    private Coroutine _watchdog;
+    private bool _rewardedOpened;
+    private int _rewardAttempt;
+    private readonly RewardedAdCompletion _rewarded = new RewardedAdCompletion();
+    private Coroutine _watchdog, _rewardWatchdog;
 
     // Баннер: запрос GameManager может прийти до готовности SDK — храним его и применяем в onGetSDKData.
     private bool _wantVisible;
@@ -38,6 +41,7 @@ public sealed class YandexGamesAdsService : IAdsService
         YG2.onCloseInterAdv += OnInterClosed;
         YG2.onErrorInterAdv += OnInterClosed;
 
+        YG2.onOpenRewardedAdv += OnRewardedOpened;
         YG2.onRewardAdv += OnReward;
         YG2.onCloseRewardedAdv += OnRewardedClosed;
         YG2.onErrorRewardedAdv += OnRewardedClosed;
@@ -100,32 +104,67 @@ public sealed class YandexGamesAdsService : IAdsService
     public void ShowRewarded(Action<bool> onResult)
     {
         if (onResult == null) return;
-        if (!YG2.isSDKEnabled || YG2.nowAdsShow || _rewardedShowing)
+        if (!YG2.isSDKEnabled || YG2.nowAdsShow || _rewarded.IsPending ||
+            _rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
         {
             Debug.Log("[YandexGames] Rewarded: SDK не готов / реклама уже идёт — onResult(false).");
             onResult(false);
             return;
         }
-        _rewardedShowing = true;
-        _rewarded = false;
-        _onRewardedResult = onResult;
+        string rewardId = "continue-" + (++_rewardAttempt);
+        _rewarded.Begin(rewardId, onResult);
+        _rewardedOpened = false;
         Debug.Log("[YandexGames] Показ rewarded…");
-        YG2.RewardedAdvShow(RewardId);
+        _rewardWatchdog = YandexGamesRuntime.Ensure().RunAfter(RewardedOpenWatchdog, () =>
+        {
+            if (_rewarded.IsPending && !_rewardedOpened)
+            {
+                Debug.LogWarning("[YandexGames] Rewarded не открылся за 30 с — завершаем без награды.");
+                _rewarded.QuarantineFor(Time.realtimeSinceStartupAsDouble, RewardedRetryCooldown);
+                CompleteRewardedRequest();
+            }
+        });
+
+        try
+        {
+            YG2.RewardedAdvShow(rewardId);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[YandexGames] Не удалось вызвать rewarded: " + ex.Message);
+            OnRewardedClosed();
+        }
+    }
+
+    private void OnRewardedOpened()
+    {
+        if (!_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+            _rewardedOpened = true;
     }
 
     private void OnReward(string id)
     {
-        if (_rewardedShowing && id == RewardId) _rewarded = true;
+        _rewarded.RegisterReward(id);
     }
 
     private void OnRewardedClosed()
     {
-        if (!_rewardedShowing) return; // колбэк строго один раз
-        _rewardedShowing = false;
-        var cb = _onRewardedResult;
-        _onRewardedResult = null;
-        Debug.Log($"[YandexGames] Rewarded результат: {(_rewarded ? "НАГРАДА выдана" : "без награды/ошибка")}.");
-        cb?.Invoke(_rewarded);
+        if (_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+        {
+            _rewarded.ReleaseQuarantine(); // поздний close/error завершил предыдущий PluginYG request
+            return;
+        }
+        CompleteRewardedRequest();
+    }
+
+    private void CompleteRewardedRequest()
+    {
+        if (!_rewarded.IsPending) return; // колбэк строго один раз
+        if (_rewardWatchdog != null && YandexGamesRuntime.Instance != null)
+            YandexGamesRuntime.Instance.StopCoroutine(_rewardWatchdog);
+        _rewardWatchdog = null;
+        bool rewarded = _rewarded.Complete();
+        Debug.Log($"[YandexGames] Rewarded результат: {(rewarded ? "НАГРАДА выдана" : "без награды/ошибка")}.");
     }
 
     // ——— Sticky-баннер ———
