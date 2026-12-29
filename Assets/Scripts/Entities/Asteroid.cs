@@ -140,6 +140,9 @@ public class Asteroid : Poolable
         }
     }
 
+    /// <summary>Астероид ударил корабль (щит поглотил): уход от него — уже не риск, награды нет.</summary>
+    public void ForfeitNearMiss() => _nearMissUsed = true;
+
     /// <summary>
     /// «Впритирку» (v1.11): корабль вошёл в зазор nearMissDistance и вышел из него живым.
     /// Награда — на выходе, поэтому столкновение и поглощённый щитом удар её не дают.

@@ -276,6 +276,8 @@ public class GameManager : MonoBehaviour
         // Механический щит (пикап Shield / rewarded-стартовый): поглощает 1 удар, стак 1
         if (PickupManager.Instance != null && PickupManager.Instance.TryAbsorbHitWithShield())
         {
+            var hitAsteroid = other != null ? other.GetComponentInParent<Asteroid>() : null;
+            if (hitAsteroid != null) hitAsteroid.ForfeitNearMiss();
             ship.SetInvulnerable(1.0f); // короткая неуязвимость, чтобы не съело два объекта разом
             // Потеря щита обязана читаться: без неё спасение выглядит как баг столкновений.
             _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
