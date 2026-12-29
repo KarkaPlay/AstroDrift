@@ -283,9 +283,8 @@ public class GameManager : MonoBehaviour
             var hitAsteroid = other != null ? other.GetComponentInParent<Asteroid>() : null;
             if (hitAsteroid != null) hitAsteroid.ForfeitNearMiss();
             ship.SetInvulnerable(1.0f); // короткая неуязвимость, чтобы не съело два объекта разом
-            // Потеря щита обязана читаться: без неё спасение выглядит как баг столкновений.
+            // Потеря щита читается без текста: раскол пластин (ShipAura), тряска, звук, мигание корабля.
             _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
-            SpawnRunText(2.1f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
             AudioManager.Instance?.PlayBigExplosion();
             return;
         }
@@ -675,11 +674,27 @@ public class GameManager : MonoBehaviour
             color, size, 0.9f, ship);
     }
 
-    private void OnNearMiss(Vector3 pos)
+    private const string NearMissTaughtKey = "AstroDrift.NearMissTaught";
+    private const int NearMissLessons = 3;
+
+    /// <summary>Первые три пролёта подписаны словом, дальше только очки сбоку: игрок уже знает, за что они.</summary>
+    private void OnNearMiss(Vector3 contact)
     {
-        _particles.Burst(pos, Palette.PickupShield, 6, 1.5f, 3f, 0.35f, 0.08f, 0.16f);
-        SpawnRunText(1.6f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
-            Palette.PickupShield, 3.4f, _config.nearMissScore.ToString());
+        ShipAura.Instance?.PlayNearMiss(contact);
+        int taught = PlatformServices.Save.GetInt(NearMissTaughtKey, 0);
+        if (taught < NearMissLessons)
+        {
+            PlatformServices.Save.SetInt(NearMissTaughtKey, taught + 1);
+            SpawnRunText(1.6f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
+                Palette.ScoreText, 3f, _config.nearMissScore.ToString());
+        }
+        else
+        {
+            Transform ship = _ship.transform;
+            float side = ShipAura.Instance != null ? ShipAura.Instance.SideOf(contact) : 1f;
+            _floatingText.Spawn(ship.position + ship.right * (side * 1.4f), "+" + _config.nearMissScore,
+                Palette.ScoreText, 3f, 0.7f, ship);
+        }
         AudioManager.Instance?.PlayNearMiss();
     }
 
@@ -687,10 +702,8 @@ public class GameManager : MonoBehaviour
     {
         if (State != GameState.Playing) return;
         PickupManager.Instance?.StartOverdrive(_config.overdriveDuration);
-        Vector3 pos = _ship.transform.position;
         _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
-        _particles.Burst(pos, Palette.Gold, 14, 3f, 5.5f, 0.6f, 0.12f, 0.25f);
-        SpawnRunText(2.7f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
+        SpawnRunText(2.2f, "overdrive", "OVERDRIVE!", Palette.Gold, 4.2f);
         AudioManager.Instance?.PlayPerkLevelUp();
     }
 

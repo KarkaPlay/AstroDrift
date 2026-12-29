@@ -104,7 +104,7 @@ public static class LocalizationValidator
     private static readonly string[] SyncKeysWhitelist =
     {
         "combo",            // GameManager комбо-флоатер
-        "near_miss", "overdrive", "shield_down", // GameManager.SpawnRunText (v1.11)
+        "near_miss", "overdrive", // GameManager.SpawnRunText (v1.11)
         "hint_hold_left", "hint_hold_right", "hint_key_left", "hint_key_right", // ControlHint
         "best_label",       // подпись рекорда (меню + DeathScorePanel)
         "best_value",       // чистое число рекорда (меню + DeathScorePanel)

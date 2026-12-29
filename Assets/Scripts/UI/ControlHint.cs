@@ -1,10 +1,9 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
-/// Подсказка управления первого забега (v1.11): две половины экрана с подписью «держи».
+/// Подсказка управления первого забега (v1.11): шевроны у левого и правого края с подписью.
 /// Каждая гаснет, когда игрок подержал поворот в эту сторону; после обеих подсказка
 /// больше не показывается (ключ AstroDrift.ControlsLearned). Ввод не перехватывает.
 /// </summary>
@@ -44,13 +43,13 @@ public class ControlHint : MonoBehaviour
     private void Build(TextMeshProUGUI fontSource)
     {
         _touch = Application.isMobilePlatform;
-        _left = BuildSide("Left", 0f, 0.5f, "<", fontSource,
+        _left = BuildSide("Left", 0f, 0.5f, fontSource,
             _touch ? "hint_hold_left" : "hint_key_left", _touch ? "HOLD LEFT" : "A / LEFT ARROW");
-        _right = BuildSide("Right", 0.5f, 1f, ">", fontSource,
+        _right = BuildSide("Right", 0.5f, 1f, fontSource,
             _touch ? "hint_hold_right" : "hint_key_right", _touch ? "HOLD RIGHT" : "D / RIGHT ARROW");
     }
 
-    private Side BuildSide(string name, float minX, float maxX, string glyph, TextMeshProUGUI fontSource,
+    private Side BuildSide(string name, float minX, float maxX, TextMeshProUGUI fontSource,
                            string key, string fallback)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(CanvasGroup));
@@ -61,18 +60,27 @@ public class ControlHint : MonoBehaviour
         group.blocksRaycasts = false;
         group.interactable = false;
 
-        var tint = go.AddComponent<Image>();
-        tint.color = new Color(1f, 1f, 1f, 0.05f);
-        tint.raycastTarget = false;
-
-        BuildText(go.transform, "Arrow", fontSource, 150f, 0.33f, 200f).text = glyph;
+        BuildChevron(go.transform, minX > 0f);
         return new Side
         {
             group = group,
-            label = BuildText(go.transform, "Label", fontSource, 40f, 0.25f, 120f),
+            label = BuildText(go.transform, "Label", fontSource, 34f, 0.19f, 120f),
             key = key,
             fallback = fallback,
         };
+    }
+
+    private static void BuildChevron(Transform parent, bool pointsRight)
+    {
+        var go = new GameObject("Chevron", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.25f);
+        rt.sizeDelta = new Vector2(120f, 110f);
+        var chevron = go.AddComponent<ChevronGraphic>();
+        chevron.color = Color.white;
+        chevron.raycastTarget = false;
+        chevron.SetDirection(pointsRight);
     }
 
     private static TextMeshProUGUI BuildText(Transform parent, string name, TextMeshProUGUI fontSource,

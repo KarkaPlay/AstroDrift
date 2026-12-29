@@ -244,9 +244,7 @@ public class PickupManager : MonoBehaviour
     {
         if (!HasShield) return false;
         ShieldCharges = Mathf.Max(0, ShieldCharges - 1);
-        var ship = ShipController.Instance;
-        if (ship != null && ParticlePool.Instance != null)
-            ParticlePool.Instance.Burst(ship.transform.position, Palette.PickupShield, 10, 1.5f, 3f, 0.5f, 0.12f, 0.25f);
+        ShipAura.Instance?.PlayShieldBreak(ShieldCharges); // после списания это номер потерянного слоя
         return true;
     }
 
