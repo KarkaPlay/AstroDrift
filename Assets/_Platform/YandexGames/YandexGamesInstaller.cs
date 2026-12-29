@@ -1,4 +1,4 @@
-#if STORE_YANDEX
+#if STORE_YANDEX || (UNITY_EDITOR && YandexGamesPlatform_yg)
 using UnityEngine;
 using YG;
 
@@ -12,6 +12,7 @@ using YG;
 /// </summary>
 public static class YandexGamesInstaller
 {
+#if STORE_YANDEX
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install()
     {
@@ -19,7 +20,7 @@ public static class YandexGamesInstaller
         YandexGamesRuntime.Ensure();
         Application.runInBackground = true; // страховка к Player Settings: колбэки рекламы при потере фокуса
 
-        PlatformServices.Register((IAdsService)new YandexGamesAdsService());
+        PlatformServices.Register(CreateAdsService());
         PlatformServices.Register((ISaveService)new YandexGamesSaveService());
         PlatformServices.Register((IAnalyticsService)new YandexGamesAnalyticsService());
         PlatformServices.Register((IPlatformLifecycle)new YandexGamesLifecycle());
@@ -27,6 +28,9 @@ public static class YandexGamesInstaller
         if (YG2.isSDKEnabled) OnSdkReady();
         else YG2.onGetSDKData += OnSdkReady;
     }
+#endif
+
+    public static IAdsService CreateAdsService() => new YandexGamesAdsService();
 
     private static void OnSdkReady()
     {

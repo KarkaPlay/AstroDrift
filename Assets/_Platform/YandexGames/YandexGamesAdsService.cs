@@ -1,4 +1,4 @@
-#if STORE_YANDEX
+#if STORE_YANDEX || (UNITY_EDITOR && YandexGamesPlatform_yg)
 using System;
 using UnityEngine;
 using YG;
@@ -11,11 +11,11 @@ using YG;
 /// • ShowRewarded(cb): cb ровно один раз; true — только при выданной награде.
 ///   Награда (onRewardAdv) приходит ДО закрытия — копим флаг, отдаём результат по закрытию.
 /// • У Яндекса нет «загружен ли rewarded» — показ всегда пробуется, отказ придёт ошибкой.
-/// • Баннер = Sticky площадки. Показ НЕ автоматический (§4.5/§5): владелец видимости —
-///   GameManager; sticky гасится явным StickyAdActivity(false) уже на старте (меню первым).
+/// • Sticky площадка всегда активна, включая меню и паузу. GameManager Show/Hide-вызовы
+///   не выключают рекламу.
 /// Мьют/пауза игры — НЕ здесь (AdsFlow), автопауза плагина в InfoYG выключена.
 /// </summary>
-public sealed class YandexGamesAdsService : IAdsService
+public sealed class YandexGamesAdsService : IAdsService, IDisposable
 {
     private const float InterstitialOpenWatchdog = 4f; // плагин молча не открыл рекламу → не вешаем «Домой»
     private const float RewardedOpenWatchdog = 30f; // даём медленному SDK открыть показ; без open завершаем без награды
@@ -31,9 +31,7 @@ public sealed class YandexGamesAdsService : IAdsService
     private readonly RewardedAdCompletion _rewarded = new RewardedAdCompletion();
     private Coroutine _watchdog, _rewardWatchdog;
 
-    // Баннер: запрос GameManager может прийти до готовности SDK — храним его и применяем в onGetSDKData.
-    private bool _wantVisible;
-    private bool _bannerApplied, _bannerShown;
+    private bool _stickyActiveRequested;
 
     public YandexGamesAdsService()
     {
@@ -44,18 +42,32 @@ public sealed class YandexGamesAdsService : IAdsService
         YG2.onOpenRewardedAdv += OnRewardedOpened;
         YG2.onRewardAdv += OnReward;
         YG2.onCloseRewardedAdv += OnRewardedClosed;
-        YG2.onErrorRewardedAdv += OnRewardedClosed;
+        YG2.onErrorRewardedAdv += OnRewardedError;
 
-        // §4.5: начальное состояние — «скрыто»: sticky площадки активна от старта, гасим её
-        // до первого входа в геймплей (меню баннера не показывает).
-        if (YG2.isSDKEnabled) ApplyBanner();
+        if (YG2.isSDKEnabled) KeepStickyActive();
         else YG2.onGetSDKData += OnSdkReady;
+
+        string platformName = YG2.infoYG?.Basic?.platform?.NameBase() ?? "unknown";
+        Debug.Log($"[YandexGames] Ads service installed; PluginYG platform={platformName}, SDK ready={YG2.isSDKEnabled}, " +
+                  "reward source=opened SDK callback + matching reward ID, sticky=always active.");
+    }
+
+    public void Dispose()
+    {
+        YG2.onOpenInterAdv -= OnInterOpened;
+        YG2.onCloseInterAdv -= OnInterClosed;
+        YG2.onErrorInterAdv -= OnInterClosed;
+        YG2.onOpenRewardedAdv -= OnRewardedOpened;
+        YG2.onRewardAdv -= OnReward;
+        YG2.onCloseRewardedAdv -= OnRewardedClosed;
+        YG2.onErrorRewardedAdv -= OnRewardedError;
+        YG2.onGetSDKData -= OnSdkReady;
     }
 
     private void OnSdkReady()
     {
         YG2.onGetSDKData -= OnSdkReady;
-        ApplyBanner(); // применит ровно то состояние, что успел запросить GameManager
+        KeepStickyActive();
     }
 
     // ——— Interstitial (raw-показ; частотная формула — в AdsFlow) ———
@@ -119,9 +131,9 @@ public sealed class YandexGamesAdsService : IAdsService
         {
             if (_rewarded.IsPending && !_rewardedOpened)
             {
-                Debug.LogWarning("[YandexGames] Rewarded не открылся за 30 с — завершаем без награды.");
+                Debug.LogWarning("[YandexGames] Rewarded SDK did not open within 30 s; denying reward and quarantining late callbacks.");
                 _rewarded.QuarantineFor(Time.realtimeSinceStartupAsDouble, RewardedRetryCooldown);
-                CompleteRewardedRequest();
+                CompleteRewardedFailure();
             }
         });
 
@@ -132,19 +144,31 @@ public sealed class YandexGamesAdsService : IAdsService
         catch (Exception ex)
         {
             Debug.LogError("[YandexGames] Не удалось вызвать rewarded: " + ex.Message);
-            OnRewardedClosed();
+            OnRewardedError();
         }
     }
 
     private void OnRewardedOpened()
     {
-        if (!_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+        if (_rewarded.IsPending && !_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+        {
             _rewardedOpened = true;
+            Debug.Log("[YandexGames] Rewarded SDK open received for active request.");
+        }
     }
 
     private void OnReward(string id)
     {
-        _rewarded.RegisterReward(id);
+        if (!_rewardedOpened)
+        {
+            Debug.LogWarning("[YandexGames] Ignored reward callback before SDK open.");
+            return;
+        }
+
+        if (!_rewarded.RegisterReward(id))
+            Debug.LogWarning("[YandexGames] Ignored reward callback with no matching active request ID.");
+        else
+            Debug.Log("[YandexGames] Matching SDK reward callback received after open.");
     }
 
     private void OnRewardedClosed()
@@ -157,6 +181,17 @@ public sealed class YandexGamesAdsService : IAdsService
         CompleteRewardedRequest();
     }
 
+    private void OnRewardedError()
+    {
+        if (_rewarded.IsQuarantined(Time.realtimeSinceStartupAsDouble))
+        {
+            _rewarded.ReleaseQuarantine();
+            return;
+        }
+
+        CompleteRewardedFailure();
+    }
+
     private void CompleteRewardedRequest()
     {
         if (!_rewarded.IsPending) return; // колбэк строго один раз
@@ -164,36 +199,33 @@ public sealed class YandexGamesAdsService : IAdsService
             YandexGamesRuntime.Instance.StopCoroutine(_rewardWatchdog);
         _rewardWatchdog = null;
         bool rewarded = _rewarded.Complete();
+        _rewardedOpened = false;
         Debug.Log($"[YandexGames] Rewarded результат: {(rewarded ? "НАГРАДА выдана" : "без награды/ошибка")}.");
     }
 
-    // ——— Sticky-баннер ———
-    // Видимость — только по запросу GameManager (§4.5: баннер виден ровно в геймплее).
-
-    public void ShowBanner()
+    private void CompleteRewardedFailure()
     {
-        _wantVisible = true;
-        ApplyBanner();
+        if (!_rewarded.IsPending) return;
+        if (_rewardWatchdog != null && YandexGamesRuntime.Instance != null)
+            YandexGamesRuntime.Instance.StopCoroutine(_rewardWatchdog);
+        _rewardWatchdog = null;
+        _rewardedOpened = false;
+        _rewarded.Fail();
+        Debug.Log("[YandexGames] Rewarded terminal error/no-open: reward denied.");
     }
 
-    public void HideBanner()
-    {
-        _wantVisible = false;
-        ApplyBanner();
-    }
+    // ——— Sticky-баннер: always-on ———
 
-    /// <summary>
-    /// Применяет запрошенную видимость к SDK. Идемпотентно: при неизменной видимости
-    /// SDK не трогаем; запрос до готовности SDK переживает OnSdkReady.
-    /// </summary>
-    private void ApplyBanner()
-    {
-        if (!YG2.isSDKEnabled) return; // SDK не готов: _wantVisible применится в OnSdkReady
-        if (_bannerApplied && _bannerShown == _wantVisible) return; // видимость не менялась
-        _bannerApplied = true;
-        _bannerShown = _wantVisible;
+    public void ShowBanner() => KeepStickyActive();
 
-        YG2.StickyAdActivity(_wantVisible);
+    public void HideBanner() => KeepStickyActive();
+
+    private void KeepStickyActive()
+    {
+        if (!YG2.isSDKEnabled || _stickyActiveRequested) return;
+        _stickyActiveRequested = true;
+        YG2.StickyAdActivity(true);
+        Debug.Log("[YandexGames] Sticky requested active; GameManager ShowBanner/HideBanner visibility is ignored.");
     }
 }
 #endif

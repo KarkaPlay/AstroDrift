@@ -1,3 +1,11 @@
+// Fail closed when a Build Profile accidentally combines more than one store/platform route.
+#if (STORE_ITCH && STORE_YANDEX) || (STORE_ITCH && STORE_RUSTORE) || (STORE_YANDEX && STORE_RUSTORE)
+#error Conflicting STORE_* defines: choose exactly one platform build profile.
+#endif
+#if (YandexGamesPlatform_yg && EmptyWebGLPlatform_yg) || (YandexGamesPlatform_yg && YandexMobileAdsPlatform_yg) || (EmptyWebGLPlatform_yg && YandexMobileAdsPlatform_yg)
+#error Conflicting PluginYG platform defines: prepare the active build profile before compiling.
+#endif
+
 // Единственный файл Core без единого #if: по умолчанию — безопасные заглушки.
 // Платформенная реализация регистрируется инсталлером магазина (_Platform/RuStore/RuStoreInstaller,
 // RuntimeInitializeOnLoadMethod BeforeSceneLoad) — к первому вызову PlatformServices.* всё зарегистрировано.
