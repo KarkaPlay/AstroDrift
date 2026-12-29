@@ -1186,7 +1186,7 @@ public class GameUI : MonoBehaviour
         _menuProgressAnim = null;
     }
 
-    // ——— Пульс CTA (§3): alpha текста 1→0.72→1, период 1.8 s, синхронно с линией ———
+    // ——— Пульс CTA (§3): alpha текста 1→0.9→1, период 1.8 s, синхронно с линией ———
 
     private void StartCtaPulse()
     {
@@ -1201,7 +1201,7 @@ public class GameUI : MonoBehaviour
         if (ctaText != null) ctaText.alpha = 1f;
     }
 
-    // Пульс прозрачности текста CTA (§3): 100% → 72% → 100%, период 1.8 s.
+    // Пульс прозрачности текста CTA (§3): 100% → 90% → 100%, период 1.8 s: на золотой плашке более слабый текст выглядел бы выключенным.
     // Линия-индикатор удалена (решение владельца ux4-6) — текст остался единственным якорем.
     private IEnumerator CtaPulseRoutine()
     {
@@ -1210,8 +1210,8 @@ public class GameUI : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Repeat(t / UiAnim.CtaPulsePeriod, 1f);
-            // Текст: 100% → 72% → 100% за период (масштаб НЕ трогаем — §3.3)
-            ctaText.alpha = 1f - 0.28f * (1f - Mathf.Cos(k * 2f * Mathf.PI)) * 0.5f;
+            // Текст: 100% → 90% → 100% за период (масштаб НЕ трогаем — §3.3)
+            ctaText.alpha = 1f - 0.1f * (1f - Mathf.Cos(k * 2f * Mathf.PI)) * 0.5f;
             yield return null;
         }
     }
