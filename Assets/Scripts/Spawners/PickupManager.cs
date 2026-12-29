@@ -184,8 +184,9 @@ public class PickupManager : MonoBehaviour
         if (FloatingTextPool.Instance != null)
         {
             string name = L10n.GetLocalizedString(def.name); // no sync Addressables load; empty → pickup type fallback
-            FloatingTextPool.Instance.Spawn(pos + Vector3.up * 1.0f,
-                string.IsNullOrEmpty(name) ? def.type.ToString() : name, def.color, 3.8f, 0.9f);
+            FloatingTextPool.Instance.Spawn(pos + Vector3.up * 1.6f,
+                string.IsNullOrEmpty(name) ? def.type.ToString() : name, def.color, 3.8f, 0.9f,
+                ship != null ? ship.transform : null);
         }
         AudioManager.Instance?.PlayPickup();
 

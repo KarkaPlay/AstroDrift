@@ -264,7 +264,7 @@ public class GameUI : MonoBehaviour
         // Home repeats the grant with delta=0; the complete run result remains intact.
         _pendingXpGain = pilot.RunXpEarned;
         _pendingXpStart = pilot.RunStartXp;
-        _hasPendingRunResult = true;
+        _hasPendingRunResult = _pendingXpGain > 0; // забег без очков: «+0 XP» в меню не показываем
     }
 
     private void OnScoreChanged(int s, int m) { RefreshHud(); PulseScore(); }

@@ -41,10 +41,14 @@ public class ParticleBurst : Poolable
 
     private void Update()
     {
-        _age += Time.deltaTime;
+        // На экране смерти мир заморожен, и обломки застыли бы за цифрами счёта: даём им догореть.
+        bool deathFrozen = TimeFreeze.Frozen && GameManager.Instance != null
+                           && GameManager.Instance.State == GameState.Dead;
+        float dt = deathFrozen ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) : Time.deltaTime;
+        _age += dt;
         float k = Mathf.Clamp01(_age / _life);
-        _tr.position += _dir * (_speed * Time.deltaTime);
-        _tr.Rotate(0f, 0f, _angularSpeed * Time.deltaTime);
+        _tr.position += _dir * (_speed * dt);
+        _tr.Rotate(0f, 0f, _angularSpeed * dt);
         float alpha = 1f - k;
         Color c = _color;
         c.a = alpha;
