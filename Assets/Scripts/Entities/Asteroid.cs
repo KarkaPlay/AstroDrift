@@ -22,6 +22,9 @@ public class Asteroid : Poolable
     private float _flashTimer;
     private float _shakeTimer;
     private bool _active;
+    private float _age;        // время с появления (впритирку не засчитывает свежие осколки)
+    private bool _shipNear;    // корабль сейчас в зоне «впритирку»
+    private bool _nearMissUsed; // один астероид даёт награду один раз
 
     public AsteroidSize Size => _size;
     public event System.Action<Asteroid> Returned;
@@ -80,6 +83,9 @@ public class Asteroid : Poolable
         _angularSpeed = angularSpeed;
         _flashTimer = 0f;
         _shakeTimer = 0f;
+        _age = 0f;
+        _shipNear = false;
+        _nearMissUsed = false;
     }
 
     private GameConfig.AsteroidSizeDef GetDef(AsteroidSize size)
@@ -134,6 +140,43 @@ public class Asteroid : Poolable
         }
     }
 
+    /// <summary>Астероид ударил корабль (щит поглотил): уход от него — уже не риск, награды нет.</summary>
+    public void ForfeitNearMiss() => _nearMissUsed = true;
+
+    /// <summary>
+    /// «Впритирку» (v1.11): корабль вошёл в зазор nearMissDistance и вышел из него живым.
+    /// Награда — на выходе, поэтому столкновение и поглощённый щитом удар её не дают.
+    /// </summary>
+    private void TrackNearMiss()
+    {
+        if (_nearMissUsed || config.nearMissDistance <= 0f || _collider == null) return;
+        var ship = ShipController.Instance;
+        if (ship == null || ship.IsDead || ship.IsInvulnerable
+            || GameManager.Instance == null || GameManager.Instance.State != GameState.Playing)
+        {
+            _shipNear = false;
+            return;
+        }
+
+        Vector2 shipPos = ship.transform.position;
+        float reach = config.shipRadius + config.nearMissDistance;
+        // Дешёвый отсев по центрам: точный край считаем только у ближайших астероидов.
+        float coarse = GetDef(_size).radius + reach + 0.5f;
+        bool near = false;
+        if (((Vector2)transform.position - shipPos).sqrMagnitude <= coarse * coarse)
+            near = (_collider.ClosestPoint(shipPos) - shipPos).sqrMagnitude <= reach * reach;
+
+        if (near)
+        {
+            if (_age >= config.nearMissMinAge) _shipNear = true;
+            return;
+        }
+        if (!_shipNear) return;
+        _shipNear = false;
+        _nearMissUsed = true;
+        GameEvents.RaiseNearMiss(shipPos);
+    }
+
     private void Update()
     {
         if (!_active) return;
@@ -154,6 +197,8 @@ public class Asteroid : Poolable
         // Движение + вращение
         transform.position += (Vector3)(_dir * _speed * Time.deltaTime);
         transform.Rotate(0f, 0f, _angularSpeed * Time.deltaTime);
+        _age += Time.deltaTime;
+        TrackNearMiss();
 
         // Вспышка белым (1 кадр) и тряска позиции (±0.05 на ~2 кадра)
         if (_flashTimer > 0f)

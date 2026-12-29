@@ -79,6 +79,7 @@ public class GameUI : MonoBehaviour
     [SerializeField] private RectTransform deathSubtitle;
     [SerializeField] private RectTransform deathScorePanel;
     [SerializeField] private Button homeBtn;
+    [SerializeField] private Button retryBtn;                 // «ЕЩЁ РАЗ» (v1.11): новый забег без захода в меню
 
     [Header("Кнопки")]
     [SerializeField] private Button pauseToggleBtn;
@@ -101,6 +102,7 @@ public class GameUI : MonoBehaviour
     private Coroutine _offerTimer;         // таймер предложения (§10.2.3)
     private bool _offerActive;             // предложение видно и таймер идёт (OfferRunning)
     private bool _offerPausedByFocus;      // приложение ушло в фон при OfferRunning (§9)
+    private bool _leavingDeath;            // уход с Death-экрана начат: второй тап не должен обогнать рекламу
     private float _offerRemaining;         // остаток таймера для продолжения после фокуса
     private float _offerFullDuration;
     // §8: XP, полученный за последний забег (флаг для анимации возврата в меню). 0 = анимации нет.
@@ -164,6 +166,8 @@ public class GameUI : MonoBehaviour
             if (t != null) t.raycastTarget = false;
         if (continueBtn != null) continueBtn.onClick.AddListener(OnContinueTapped);
         if (homeBtn != null) homeBtn.onClick.AddListener(HomeWithInterstitial);
+        if (retryBtn != null) retryBtn.onClick.AddListener(RetryWithInterstitial);
+        if (startPanel != null) ControlHint.Create(startPanel.transform.parent, ctaText);
         if (startShieldBtn != null) startShieldBtn.onClick.AddListener(OnStartShieldTapped);
         // §8: XP приходит событием на каждой смерти (GrantRunXp) — подписка живёт весь рантайм,
         // флаг читает ShowStartCascade при возврате в меню.
@@ -200,6 +204,7 @@ public class GameUI : MonoBehaviour
         if (perkProgressBarFill == null) Debug.LogError("GameUI: perkProgressBarFill не назначен — бар перка не обновится (Hud/Score/PerkProgressBarBg/PerkProgressBarFill).", this);
         if (startBestValue == null) Debug.LogError("GameUI: startBestValue не назначен — число рекорда не обновится (StartPanel/StartBestValue).", this);
         if (menuUpgradeBtn == null) Debug.LogError("GameUI: menuUpgradeBtn не назначен — кнопка «ПРОКАЧКА» не откроет дерево разблокировок (StartPanel/Menu Buttons/MenuButton_Upgrade).", this);
+        if (retryBtn == null) Debug.LogError("GameUI: retryBtn не назначен — кнопка «ЕЩЁ РАЗ» не перезапустит забег (DeathPanel/Btn_Retry).", this);
         if (comboChip == null) Debug.LogWarning("GameUI: comboChip не назначен — множитель не покажется.", this);
         if (settingsPanel == null) Debug.LogWarning("GameUI: settingsPanel не назначен — «НАСТРОЙКИ» не откроют экран (StartPanel/SettingsPanel).", this);
         if (upgradePanel == null) Debug.LogWarning("GameUI: upgradePanel не назначен — экран «ПРОКАЧКА» не закроется при смене состояния (Canvas/UpgradePanel).", this);
@@ -269,10 +274,24 @@ public class GameUI : MonoBehaviour
     /// Реклама не готова / формула не выполнена → GoHome мгновенно.
     /// Реклама показана → GoHome строго по закрытию (InterstitialClosed), fallback при ошибке.
     /// </summary>
-    private void HomeWithInterstitial()
+    private void HomeWithInterstitial() => LeaveDeathScreen(() => GameManager.Instance.GoHome());
+
+    /// <summary>«ЕЩЁ РАЗ»: та же формула рекламы, что у «Домой», чтобы новая кнопка
+    /// не обходила показ и не делала его чаще.</summary>
+    private void RetryWithInterstitial()
     {
+        if (_leavingDeath) return;
+        Analytics.Log("retry_tapped", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
+        LeaveDeathScreen(() => GameManager.Instance.Retry());
+    }
+
+    private void LeaveDeathScreen(System.Action next)
+    {
+        if (_leavingDeath || GameManager.Instance == null || GameManager.Instance.State != GameState.Dead) return;
+        _leavingDeath = true; // сбрасывает PlayDeathIn следующей смерти
         bool offerWasAlive = _offerActive;
         StopOfferTimer();
+        _offerActive = false; // «Продолжить» под рекламой тоже не срабатывает
         var ads = AdsFlow.Instance;
         if (ads != null && ads.TryShowInterstitial())
         {
@@ -287,7 +306,7 @@ public class GameUI : MonoBehaviour
                     _continueDeclinedLogged = true; // ТЗ §2.5: блокируем дубль в exit_to_home
                     Analytics.Log("continue_declined", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
                 }
-                GameManager.Instance.GoHome();
+                next();
             }
             ads.InterstitialClosed += OnClosed;
         }
@@ -298,7 +317,7 @@ public class GameUI : MonoBehaviour
                 _continueDeclinedLogged = true; // ТЗ §2.5: блокируем дубль в exit_to_home
                 Analytics.Log("continue_declined", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
             }
-            GameManager.Instance.GoHome();
+            next();
         }
     }
 
@@ -324,6 +343,7 @@ public class GameUI : MonoBehaviour
         StopTransitions();
         SetVisible(continueBtn, false);
         SetVisible(homeBtn, false);
+        SetVisible(retryBtn, false);
         _transitions.Add(StartCoroutine(FadeOut(deathPanel, 0.25f, 0f)));
 
         ads.ShowRewarded(onResult =>
@@ -375,7 +395,7 @@ public class GameUI : MonoBehaviour
         SetVisible(continueBtn, false);
         UiProgressBar.Set(continueTimerFill, 1f);
         SetVisible(homeBtn, true);
-        ResetRest(homeBtn);
+        SetVisible(retryBtn, true);
     }
 
     // ——— Таймер предложения (§10.2.3): unscaled, пауза при потере фокуса ———
@@ -429,6 +449,21 @@ public class GameUI : MonoBehaviour
         // §9: предложение живёт, пока игрок на экране; таймер — на паузе в фоне
         if (Screen_DeathVisible)
             _offerPausedByFocus = !hasFocus;
+        // В редакторе фокус уходит при каждом клике мимо Game View — там автопауза мешала бы проверкам.
+        if (!hasFocus && !Application.isEditor) PauseFromBackground();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused) PauseFromBackground();
+    }
+
+    /// <summary>Приложение свернули посреди забега: ставим обычную паузу (v1.11).
+    /// Во время выбора модуля время уже заморожено — второй фриз не нужен.</summary>
+    private void PauseFromBackground()
+    {
+        if (TimeFreeze.Frozen) return;
+        TogglePause(); // сам проверяет State == Playing
     }
 
     private bool Screen_DeathVisible => _screen == Screen.Death && deathPanel != null && Cg(deathPanel).alpha > 0.5f;
@@ -778,6 +813,7 @@ public class GameUI : MonoBehaviour
         StopTransitions();
         StopOfferTimer();
         _offerActive = false;
+        _leavingDeath = false;
         _continueDeclinedLogged = false; // новая смерть — правило §2.5 начинается заново
 
         // §8: панель могла быть погашена предыдущим уходом (PlayDeathOut/PlayContinueOut/
@@ -830,6 +866,7 @@ public class GameUI : MonoBehaviour
             SetVisible(continueBtn, false);
         }
         PrepareForShow(homeBtn);
+        PrepareForShow(retryBtn);
 
         // Каскад §3: Skull 0.00 → Title 0.07 → Subtitle 0.12 → ScorePanel 0.19 → Continue 0.26 → Home 0.33
         _transitions.Add(StartCoroutine(UiAnim.SlideFade(Cg(deathSkull.gameObject), deathSkull, SlideTitle, true, 0.35f, 0.00f, UiAnim.EaseOutSoft)));
@@ -842,6 +879,8 @@ public class GameUI : MonoBehaviour
             _transitions.Add(StartCoroutine(StartOfferAfterCascade()));
         }
         _transitions.Add(StartCoroutine(UiAnim.SlideFade(Cg(homeBtn), Rt(homeBtn), SlideButton, true, 0.30f, 0.33f, UiAnim.EaseOutSoft)));
+        // Та же задержка, что у «Домой»: тап по одной кнопке не обрывает въезд другой на полпути.
+        _transitions.Add(StartCoroutine(UiAnim.SlideFade(Cg(retryBtn), Rt(retryBtn), SlideButton, true, 0.30f, 0.33f, UiAnim.EaseOutSoft)));
 
         Analytics.Log("death_screen_shown", new Dictionary<string, object>
         {

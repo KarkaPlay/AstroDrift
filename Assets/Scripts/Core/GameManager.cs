@@ -41,6 +41,10 @@ public class GameManager : MonoBehaviour
     private Vector3 _lastDeathPos;   // место смерти (continue: чистка зоны + возврат корабля, GDD §10.3.2)
     private float _continueResumedAt = -1f; // _elapsed в момент continue (метрики §8)
     private bool _continueSurvivedLogged;
+    private enum DeathStage { None, Slowmo, Frozen }
+    private const float DeathPanelDelay = 0.15f; // пауза «картины смерти» между заморозкой и панелью
+    private DeathStage _deathStage;
+    private float _deathStartedAt;
     private bool? _bannerVisible;   // запрошенная видимость баннера (null = к платформе ещё не обращались)
 
     public static GameManager Instance { get; private set; }
@@ -111,6 +115,8 @@ public class GameManager : MonoBehaviour
         GameEvents.MissileDestroyed += OnMissileDestroyed;
         GameEvents.MissileTimeout += OnMissileTimeout;
         GameEvents.AsteroidHit += OnAsteroidHit;
+        GameEvents.NearMiss += OnNearMiss;
+        GameEvents.Overdrive += OnOverdrive;
 
         EnterMenu(immediate: true);
     }
@@ -166,19 +172,7 @@ public class GameManager : MonoBehaviour
         // не должна перезапускать забег. Start-экран = единственный источник BeginRun.
         if (State != GameState.Ready) return;
 
-        // Новый забег: флаг continue сбрасывается (1 continue за забег, GDD §3)
-        _ui.ResetContinueFlag();
-
-        // ТЗ §2.2/§3: воронка сессии + профиль (счётчик забегов с начала установки)
-        int sessionRuns = PlayerPrefs.GetInt("totalSessionCount", 0);
-        Analytics.Log("run_started", new Dictionary<string, object> { { "session_runs", sessionRuns } });
-        Analytics.ProfileSetNumber("runs_total", PlayerPrefs.GetInt("analytics_runs_total", 0) + 1);
-        PlayerPrefs.SetInt("analytics_runs_total", PlayerPrefs.GetInt("analytics_runs_total", 0) + 1);
-        PlayerPrefs.Save();
-
-        // Реклама: старт сессии — точка отсчёта длительности забега
-        if (AdsFlow.Instance != null) AdsFlow.Instance.RegisterSessionStart();
-
+        int runsTotal = RegisterRunStart("menu");
         StopChoreo();
         _elapsed = 0f;
         _score.ResetRun();
@@ -201,9 +195,7 @@ public class GameManager : MonoBehaviour
         // в кадре только корабль и звёзды).
         ResetWorld();
         // Щит выдаётся после сброса пикапов, чтобы ResetRun не снял награду.
-        // Флаг ставит GameUI после успешного rewarded; Consume выдаёт его один раз.
-        if (_ui != null && _ui.ConsumeStartShield())
-            PickupManager.Instance?.GrantStartShield();
+        GrantStartShields(runsTotal);
         // §5: стрельба/спавн угроз/HUD — единое t активации систем (= длительности разгона
         // и полёта камеры), чтобы сейф-зона не разъезжалась с хореографией.
         ApplySafeZone(_config.startSystemsTime);
@@ -217,6 +209,57 @@ public class GameManager : MonoBehaviour
         // §5: камера летит те же startSystemsTime сек; управление уже разблокировано (t=0)
         _choreo = StartCoroutine(StartChoreo());
     }
+
+    /// <summary>
+    /// Общий учёт нового забега для обоих входов (меню и «Ещё раз»): аналитика, рекламная
+    /// сессия, флаги прошлого забега. Возвращает номер забега с момента установки (с 1).
+    /// </summary>
+    private int RegisterRunStart(string source)
+    {
+        // Новый забег: флаг continue сбрасывается (1 continue за забег, GDD §3)
+        _ui.ResetContinueFlag();
+        _continueResumedAt = -1f;
+        _continueSurvivedLogged = false;
+
+        // ТЗ §2.2/§3: воронка сессии + профиль (счётчик забегов с начала установки)
+        int runsTotal = PlayerPrefs.GetInt("analytics_runs_total", 0) + 1;
+        Analytics.Log("run_started", new Dictionary<string, object>
+        {
+            { "session_runs", PlayerPrefs.GetInt("totalSessionCount", 0) },
+            { "source", source },
+        });
+        Analytics.ProfileSetNumber("runs_total", runsTotal);
+        PlayerPrefs.SetInt("analytics_runs_total", runsTotal);
+        PlayerPrefs.Save();
+
+        // Реклама: старт сессии — точка отсчёта длительности забега
+        if (AdsFlow.Instance != null) AdsFlow.Instance.RegisterSessionStart();
+        return runsTotal;
+    }
+
+    /// <summary>
+    /// Стартовые щиты: rewarded (флаг ставит GameUI, Consume выдаёт один раз) и бесплатный
+    /// щит первых забегов (v1.11). Складываются в пределах maxShieldCharges.
+    /// </summary>
+    private void GrantStartShields(int runsTotal)
+    {
+        if (_ui != null && _ui.ConsumeStartShield())
+            PickupManager.Instance?.GrantStartShield();
+        if (runsTotal <= _config.noviceShieldRuns)
+            PickupManager.Instance?.GrantStartShield();
+    }
+
+    private void LogRunEnded(string cause)
+        => Analytics.Log("run_ended", new Dictionary<string, object>
+        {
+            { "score", _score != null ? _score.Score : 0 },
+            { "run_time", _elapsed },
+            { "cause", cause },
+            { "new_best", _score != null && _score.NewBest },
+            { "used_continue", _ui != null && _ui.ContinueUsedThisRun },
+            { "near_misses", _score != null ? _score.NearMisses : 0 },
+            { "overdrives", _score != null ? _score.Overdrives : 0 },
+        });
 
     private IEnumerator StartChoreo()
     {
@@ -237,7 +280,13 @@ public class GameManager : MonoBehaviour
         // Механический щит (пикап Shield / rewarded-стартовый): поглощает 1 удар, стак 1
         if (PickupManager.Instance != null && PickupManager.Instance.TryAbsorbHitWithShield())
         {
+            var hitAsteroid = other != null ? other.GetComponentInParent<Asteroid>() : null;
+            if (hitAsteroid != null) hitAsteroid.ForfeitNearMiss();
             ship.SetInvulnerable(1.0f); // короткая неуязвимость, чтобы не съело два объекта разом
+            // Потеря щита обязана читаться: без неё спасение выглядит как баг столкновений.
+            _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
+            SpawnRunText(2.1f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
+            AudioManager.Instance?.PlayBigExplosion();
             return;
         }
         State = GameState.Dead;
@@ -249,14 +298,7 @@ public class GameManager : MonoBehaviour
         // cause по коллайдеру: у Asteroid/Missile различимые компоненты; иначе "other" (не ронять лог).
         string cause = other != null && other.GetComponent<Missile>() != null ? "missile"
             : other != null && other.GetComponent<Asteroid>() != null ? "asteroid" : "other";
-        Analytics.Log("run_ended", new Dictionary<string, object>
-        {
-            { "score", _score != null ? _score.Score : 0 },
-            { "run_time", _elapsed },
-            { "cause", cause },
-            { "new_best", _score != null && _score.NewBest },
-            { "used_continue", _ui != null && _ui.ContinueUsedThisRun },
-        });
+        LogRunEnded(cause);
 
         // Метрика §8: смерть в первые 3 с после continue — сигнал, что grace слаб
         if (_continueResumedAt >= 0f && _elapsed - _continueResumedAt <= 3f)
@@ -289,12 +331,34 @@ public class GameManager : MonoBehaviour
         _ui.HudOut();
 
         Time.timeScale = _config.deathSlowmoScale;
-        StartCoroutine(DeathSequence());
+        _deathStartedAt = Time.unscaledTime;
+        _deathStage = DeathStage.Slowmo;
     }
 
-    private IEnumerator DeathSequence()
+    /// <summary>
+    /// Смерть по шагам: slow-mo → заморозка → панель. Ведёт Update, а не корутина:
+    /// корутина, запущенная из физического колбэка OnShipHit, после timeScale = 0 иногда
+    /// не просыпалась, и экран смерти не появлялся.
+    /// </summary>
+    private void TickDeath()
     {
-        yield return new WaitForSecondsRealtime(_config.deathSlowmoDuration);
+        float t = Time.unscaledTime - _deathStartedAt;
+        if (_deathStage == DeathStage.Slowmo && t >= _config.deathSlowmoDuration)
+        {
+            _deathStage = DeathStage.Frozen;
+            FreezeDeathScene();
+        }
+        else if (_deathStage == DeathStage.Frozen && t >= _config.deathSlowmoDuration + DeathPanelDelay)
+        {
+            _deathStage = DeathStage.None;
+            // §4.2: панель появляется каскадом (Score 0 мс → Best 70 мс → предложение/Домой 140/210 мс)
+            _ui.PlayDeathIn(_score.Score, _score.Best, _score.NewBest);
+            // (PlayDeath — в OnShipHit: звук смерти должен звучать с взрывом, не с панелью)
+        }
+    }
+
+    private void FreezeDeathScene()
+    {
         // Continue v2 (GDD_DeathScreen_Continue §10.3.1): мир НЕ размораживается —
         // остаётся заморожен (timeScale = 0), пока State == Dead: «картина смерти»
         // живёт для continue, игрок сидит на экране сколько угодно.
@@ -303,10 +367,6 @@ public class GameManager : MonoBehaviour
         // Страховка от спавнеров на unscaled-времени: спавн угроз на Death-экране погашен
         _asteroidSpawner.SetSafeZone(float.MaxValue);
         _missileSpawner.SetSafeZone(float.MaxValue);
-        yield return new WaitForSecondsRealtime(0.15f);
-        // §4.2: панель появляется каскадом (Score 0 мс → Best 70 мс → предложение/Домой 140/210 мс)
-        _ui.PlayDeathIn(_score.Score, _score.Best, _score.NewBest);
-        // (PlayDeath перенесён в OnShipHit: звук смерти должен звучать с взрывом, не с панелью)
     }
 
     /// <summary>
@@ -333,7 +393,7 @@ public class GameManager : MonoBehaviour
         // Чистка (§5.2): астероиды в радиусе 8 ю — тихо, через пул, без GameEvents;
         // ракеты + предупреждения — все; пули — все
         _asteroidSpawner.ClearNear(_lastDeathPos, _config.continueClearRadius);
-        _missileSpawner.ResetSpawner();
+        _missileSpawner.ClearMissiles();
         _weapon.ResetWeapon();
 
         // Корабль: на месте смерти, носом вверх; неуязвимость 2.0 с с миганием (§6)
@@ -378,7 +438,11 @@ public class GameManager : MonoBehaviour
     /// §6.1 Retry: точка входа — строго после InterstitialClosed (GameUI.RetryWithInterstitial).
     /// Состояние сцены до рекламы не менялось: камера всё ещё в кадре «место смерти, zoom-in».
     /// </summary>
-    public void Retry() => RestartRun();
+    public void Retry()
+    {
+        if (State != GameState.Dead) return; // двойной тап не перезапускает уже начатый забег
+        RestartRun();
+    }
 
     /// <summary>Конверсия очков в XP — дельтой (идемпотентно: повторный вызов даёт 0). GDD §5bis.1.</summary>
     private void FinalizeRunXp()
@@ -387,12 +451,13 @@ public class GameManager : MonoBehaviour
     private void RestartRun()
     {
         FinalizeRunXp(); // уход с Death-экрана без continue = финальная смерть
+        int runsTotal = RegisterRunStart("retry");
         PilotProgressManager.Instance?.ResetRunGrant();
         StopChoreo();
         _elapsed = 0f;
         _score.ResetRun();
         _difficultyManager.ResetRun();
-        TimeFreeze.Unfreeze(); // §0.5: снимает фриз смерти (Death → Retry)
+        TimeFreeze.ResetForRun(); // снимает фриз смерти и возможный внешний timeScale = 0 после рекламы
         State = GameState.Playing;
         PlatformServices.Lifecycle.GameplayStart();
         SetBannerVisible(true); // §6.1: рестарт — баннер снова виден
@@ -410,6 +475,7 @@ public class GameManager : MonoBehaviour
         // Сброс мира — во время полёта камеры (пулы астероидов/пуль/ракет, звёзды):
         // игрок не видит «мигание», потому что взгляд ведёт камера.
         ResetWorld();
+        GrantStartShields(runsTotal);
         ApplySafeZone(_config.restartSafeZone); // §6.1: спавн угроз не раньше t = 0.6 s
 
         // §4.3 UI: Death panel fade-out 0.25 s EaseInQuick, HUD fade-in 0.3 s на t = 0.45 s
@@ -436,7 +502,8 @@ public class GameManager : MonoBehaviour
 
     public void GoHome()
     {
-        if (State == GameState.Dead) FinalizeRunXp(); // уход с Death-экрана без continue = финальная смерть
+        if (State == GameState.Playing) LogRunEnded("quit"); // выход через паузу: раньше забег терялся в метриках
+        if (State != GameState.Ready) FinalizeRunXp(); // и вместе с ним терялся заработанный XP
         PlatformServices.Lifecycle.GameplayStop();
         // ТЗ §2.5: exit_to_home — только если continue_declined в этой смерти НЕ отправлялся
         // (иначе двойной счёт одного тапа «Домой» с живым предложением continue)
@@ -512,6 +579,12 @@ public class GameManager : MonoBehaviour
             // Старт с клавиатуры/пульта ТВ (десктоп/консоль/ТВ): та же точка входа
             // BeginRun, что и тап по CTA — гейт State == Ready внутри защищает от дублей.
             if (StartKeyPressed()) BeginRun();
+            return;
+        }
+
+        if (State == GameState.Dead)
+        {
+            TickDeath();
             return;
         }
 
@@ -592,6 +665,34 @@ public class GameManager : MonoBehaviour
 
     private void OnMissileTimeout(Vector3 pos)
         => _particles.Burst(pos, Palette.Missile, 4, 1f, 2f, 0.4f, 0.08f, 0.15f);
+
+    /// <summary>Локализованный текст над кораблём (едет вместе с ним); пока таблица не загружена — запасная строка.</summary>
+    private void SpawnRunText(float height, string key, string fallback, Color color, float size, params object[] args)
+    {
+        string text = args.Length > 0 ? L10n.GetFormatted(key, args) : L10n.Get(key);
+        Transform ship = _ship.transform;
+        _floatingText.Spawn(ship.position + Vector3.up * height, string.IsNullOrEmpty(text) ? fallback : text,
+            color, size, 0.9f, ship);
+    }
+
+    private void OnNearMiss(Vector3 pos)
+    {
+        _particles.Burst(pos, Palette.PickupShield, 6, 1.5f, 3f, 0.35f, 0.08f, 0.16f);
+        SpawnRunText(1.6f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
+            Palette.PickupShield, 3.4f, _config.nearMissScore.ToString());
+        AudioManager.Instance?.PlayNearMiss();
+    }
+
+    private void OnOverdrive()
+    {
+        if (State != GameState.Playing) return;
+        PickupManager.Instance?.StartOverdrive(_config.overdriveDuration);
+        Vector3 pos = _ship.transform.position;
+        _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
+        _particles.Burst(pos, Palette.Gold, 14, 3f, 5.5f, 0.6f, 0.12f, 0.25f);
+        SpawnRunText(2.7f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
+        AudioManager.Instance?.PlayPerkLevelUp();
+    }
 
     private void OnCombo(Vector3 pos)
     {

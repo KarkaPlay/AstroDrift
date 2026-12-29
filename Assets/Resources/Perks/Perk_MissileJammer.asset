@@ -35,7 +35,7 @@ MonoBehaviour:
   rarity: 0
   maxStacks: 2
   unlockedByDefault: 0
-  unlockPilotLevel: 9
+  unlockPilotLevel: 5
   valuePerStack: -0.4
   references:
     version: 2

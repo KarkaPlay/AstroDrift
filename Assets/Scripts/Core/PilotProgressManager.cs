@@ -97,6 +97,7 @@ public class PilotProgressManager : MonoBehaviour
         {
             var unlocked = GetUnlocksForRange(PilotLevel + 1, newLevel);
             PilotLevel = newLevel;
+            Analytics.Log("pilot_level_up", new System.Collections.Generic.Dictionary<string, object> { { "level", newLevel } });
             OnPilotLevelUp?.Invoke(PilotLevel, unlocked);
         }
     }

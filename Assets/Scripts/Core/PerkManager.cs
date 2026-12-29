@@ -114,8 +114,13 @@ public class PerkManager : MonoBehaviour
         }
         _offerPending = true;
         TimeFreeze.Freeze();
+        Analytics.Log("perk_offer_shown", new Dictionary<string, object>
+        {
+            { "index", _nextThresholdIndex },
+            { "threshold", threshold },
+            { "cards", offers.Length },
+        });
         OnLevelUpOffer?.Invoke(offers);
-        _ = threshold;
     }
 
     /// <summary>3 карты: без повторов, максимизированные не попадают, доступных < 3 — сколько есть (GDD §15.3).</summary>

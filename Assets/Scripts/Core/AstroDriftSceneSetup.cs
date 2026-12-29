@@ -530,8 +530,9 @@ public static class AstroDriftSceneSetup
         var continueCapT = FindInHierarchy(deathGo.transform, "ContinueCaption")?.GetComponent<TextMeshProUGUI>();
         var timerFillRt = FindInHierarchy(deathGo.transform, "ContinueTimerFill")?.GetComponent<RectTransform>();
         var homeBtn = FindInHierarchy(deathGo.transform, "Btn_Home")?.GetComponent<Button>();
+        var retryBtn = FindInHierarchy(deathGo.transform, "Btn_Retry")?.GetComponent<Button>();
         if (deathSkullRt == null || deathTitleRt == null || deathSubtitleRt == null || deathScorePanelRt == null
-            || deathScoreT == null || deathBestT == null || continueBtn == null || homeBtn == null || timerFillRt == null)
+            || deathScoreT == null || deathBestT == null || continueBtn == null || homeBtn == null || retryBtn == null || timerFillRt == null)
             Debug.LogError("AstroDrift SceneSetup: в DeathPanel.prefab не хватает нод/компонентов (§2) — часть ссылок GameUI останется пустой. Пересоберите префаб: AstroDrift → Build Death Prefab.");
 
         // ——— PausePanel (§4.4: оверлей + текстовый список, каскад) ———
@@ -628,6 +629,7 @@ public static class AstroDriftSceneSetup
         SetRef(so, "deathSubtitle", deathSubtitleRt, log);
         SetRef(so, "deathScorePanel", deathScorePanelRt, log);
         SetRef(so, "homeBtn", homeBtn, log);
+        SetRef(so, "retryBtn", retryBtn, log);
         SetRef(so, "pauseToggleBtn", pauseBtnGo.GetComponent<Button>(), log);
         SetRef(so, "resumeBtn", resumeBtn, log);
         SetRef(so, "quitBtn", quitBtn, log);
