@@ -1477,6 +1477,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6643052547751923249, guid: 30924d4fd8c73407ea04980371ac2901, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4278913803
+      objectReference: {fileID: 0}
     - target: {fileID: 7407071622032905071, guid: 30924d4fd8c73407ea04980371ac2901, type: 3}
       propertyPath: action
       value: 2
@@ -3077,7 +3081,7 @@ MonoBehaviour:
   leanRight: 0
   bottomAngle: 6.08
   topAngle: 0
-  maxRise: 240
+  maxRise: 150
 --- !u!114 &1852949907
 MonoBehaviour:
   m_ObjectHideFlags: 0

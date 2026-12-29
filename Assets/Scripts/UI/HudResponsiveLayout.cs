@@ -4,6 +4,7 @@ using UnityEngine;
 [ExecuteAlways]
 public sealed class HudResponsiveLayout : MonoBehaviour
 {
+    [Tooltip("Предел ширины на горизонтальном экране")]
     [SerializeField, Min(1f)] private float maxWidth = 1200f;
     [SerializeField, Min(1f)] private float height = 200f;
     [Tooltip("Масштаб панели на широком экране: она уже и закрывает меньше поля")]
@@ -50,7 +51,9 @@ public sealed class HudResponsiveLayout : MonoBehaviour
         if (_rect == null || _parent == null) return;
         bool landscape = _parent.rect.width > _parent.rect.height;
         float scale = landscape ? landscapeScale : 1f;
-        float width = Mathf.Min(maxWidth, Mathf.Max(1f, _parent.rect.width / scale));
+        // Вертикальный экран любой ширины панель закрывает целиком: обрезанные края видны на планшете.
+        float width = Mathf.Max(1f, _parent.rect.width / scale);
+        if (landscape) width = Mathf.Min(maxWidth, width);
         _rect.anchorMin = new Vector2(0.5f, 1f);
         _rect.anchorMax = new Vector2(0.5f, 1f);
         _rect.pivot = new Vector2(0.5f, 1f);

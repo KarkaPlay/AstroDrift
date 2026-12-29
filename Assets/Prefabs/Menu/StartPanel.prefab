@@ -212,7 +212,7 @@ MonoBehaviour:
   leanRight: 0
   bottomAngle: 6.08
   topAngle: 0
-  maxRise: 240
+  maxRise: 150
 --- !u!1 &2758446746367331661
 GameObject:
   m_ObjectHideFlags: 0
@@ -457,7 +457,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -215}
+  m_AnchoredPosition: {x: 0, y: -10}
   m_SizeDelta: {x: 620, y: 116}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7300850167096853482
@@ -799,7 +799,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 510}
+  m_AnchoredPosition: {x: 0, y: 460}
   m_SizeDelta: {x: 760, y: 150}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &5491545408283242703
