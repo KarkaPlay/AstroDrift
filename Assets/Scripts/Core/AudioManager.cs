@@ -42,6 +42,7 @@ public class AudioManager : MonoBehaviour
     private AudioClip _death;
     private AudioClip _record;
     private AudioClip _pickup;      // GDD §8 звук 7: подбор пикапа («блип»)
+    private AudioClip _nearMiss;    // v1.11: пролёт впритирку (только синтез)
     private AudioClip _perkLevelUp; // GDD §8 звук 8: перк-левелап («дзынь»)
 
     // Громкости событий (из конфига или дефолты как раньше)
@@ -78,6 +79,7 @@ public class AudioManager : MonoBehaviour
         _record = ResolveClip(config?.record, SynthesizeRecord(), ref _volRecord);
         _pickup = ResolveClip(config?.pickup, SynthesizePickup(), ref _volPickup);
         _perkLevelUp = ResolveClip(config?.perkLevelUp, SynthesizePerkLevelUp(), ref _volPerk);
+        _nearMiss = SynthesizeNearMiss();
     }
 
     /// <summary>
@@ -159,6 +161,7 @@ public class AudioManager : MonoBehaviour
     public void PlayDeath() => Play(_death, _volDeath);
     public void PlayRecord() => Play(_record, _volRecord);
     public void PlayPickup() => Play(_pickup, _volPickup);
+    public void PlayNearMiss() => Play(_nearMiss, 0.7f);
     public void PlayPerkLevelUp() => Play(_perkLevelUp, _volPerk);
 
     // ——— Синтез (BFXR-стиль), fallback при пустом конфиге ———
@@ -303,6 +306,22 @@ public class AudioManager : MonoBehaviour
             s[i] = Mathf.Sin(phase) * 0.5f + Mathf.Sin(phase * 3f) * 0.1f;
         }
         return MakeClip(ApplyEnvelope(s, 0.004f, 0.22f), "PerkLevelUp");
+    }
+
+    /// <summary>Впритирку — короткий «вжух»: шум с подъёмом и спадом плюс скользящий тон.</summary>
+    private AudioClip SynthesizeNearMiss()
+    {
+        int n = 44100 / 5;
+        var s = new float[n];
+        float phase = 0f, smooth = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float k = i / (float)n;
+            phase += 2f * Mathf.PI * Mathf.Lerp(420f, 980f, k) / 44100f;
+            smooth = Mathf.Lerp(smooth, Random.value * 2f - 1f, 0.25f); // срезаем верх шума
+            s[i] = (smooth * 0.7f + Mathf.Sin(phase) * 0.25f) * Mathf.Sin(k * Mathf.PI);
+        }
+        return MakeClip(s, "NearMiss");
     }
 
     /// <summary>Рекорд — короткий фанфар (две ноты вверх).</summary>

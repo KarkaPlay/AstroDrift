@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff0e4367b9d54c4c806a14174cf7747, type: 3}
   m_Name: PilotProgressConfig
   m_EditorClassIdentifier: Assembly-CSharp::PilotProgressConfig
-  xpPerScoreDivisor: 10
+  xpPerScoreDivisor: 2
   unlocks:
   - pilotLevel: 0
     type: 0
@@ -26,15 +26,15 @@ MonoBehaviour:
     type: 1
     id: RapidFire
     implementedInWave1: 1
-  - pilotLevel: 1
+  - pilotLevel: 0
     type: 0
     id: TurnSpeed
     implementedInWave1: 1
-  - pilotLevel: 2
+  - pilotLevel: 1
     type: 0
     id: ComboExtension
     implementedInWave1: 1
-  - pilotLevel: 3
+  - pilotLevel: 6
     type: 3
     id: Skin_Ship_Diamond
     implementedInWave1: 0
@@ -42,11 +42,11 @@ MonoBehaviour:
     type: 1
     id: SpreadShot
     implementedInWave1: 1
-  - pilotLevel: 5
+  - pilotLevel: 3
     type: 0
     id: BiggerBullets
     implementedInWave1: 1
-  - pilotLevel: 6
+  - pilotLevel: 4
     type: 0
     id: ScoreMultiplier
     implementedInWave1: 1
@@ -54,55 +54,55 @@ MonoBehaviour:
     type: 3
     id: Skin_Trail_Blue
     implementedInWave1: 0
-  - pilotLevel: 8
+  - pilotLevel: 2
     type: 1
     id: Shield
     implementedInWave1: 1
-  - pilotLevel: 9
+  - pilotLevel: 5
     type: 0
     id: MissileJammer
     implementedInWave1: 1
-  - pilotLevel: 10
+  - pilotLevel: 8
     type: 2
     id: Drones
     implementedInWave1: 0
-  - pilotLevel: 11
+  - pilotLevel: 0
     type: 0
     id: Piercing
     implementedInWave1: 1
-  - pilotLevel: 12
+  - pilotLevel: 9
     type: 3
     id: Skin_Ship_Arrow
     implementedInWave1: 0
-  - pilotLevel: 13
+  - pilotLevel: 10
     type: 1
     id: Magnet
     implementedInWave1: 0
-  - pilotLevel: 14
+  - pilotLevel: 11
     type: 1
     id: SlowField
     implementedInWave1: 0
-  - pilotLevel: 15
+  - pilotLevel: 12
     type: 2
     id: Turrets
     implementedInWave1: 0
-  - pilotLevel: 16
+  - pilotLevel: 13
     type: 3
     id: Skin_Trail_Red
     implementedInWave1: 0
-  - pilotLevel: 17
+  - pilotLevel: 14
     type: 0
     id: ExplosionOnKill
     implementedInWave1: 0
-  - pilotLevel: 18
+  - pilotLevel: 15
     type: 0
     id: SideGuns
     implementedInWave1: 0
-  - pilotLevel: 19
+  - pilotLevel: 16
     type: 3
     id: Skin_Ship_Cross
     implementedInWave1: 0
-  - pilotLevel: 20
+  - pilotLevel: 17
     type: 4
     id: Loadout
     implementedInWave1: 0

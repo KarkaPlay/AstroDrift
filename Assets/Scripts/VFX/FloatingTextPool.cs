@@ -28,7 +28,20 @@ public class FloatingTextPool : MonoBehaviour
     private readonly Stack<TextMeshPro> _free = new Stack<TextMeshPro>();
     private readonly List<TextMeshPro> _active = new List<TextMeshPro>();
 
-    public void Spawn(Vector3 worldPos, string text, Color color, float fontSize = 3.2f, float life = 0.8f)
+    private bool _hidden;
+
+    /// <summary>На паузе и выборе модуля текст мира застывал бы под кнопками — прячем его.</summary>
+    private void LateUpdate()
+    {
+        if (_hidden == TimeFreeze.Frozen) return;
+        _hidden = TimeFreeze.Frozen;
+        for (int i = 0; i < _active.Count; i++) _active[i].renderer.enabled = !_hidden;
+    }
+
+    /// <param name="follow">Если задан, worldPos — точка старта, а текст едет вместе с объектом:
+    /// иначе летящий вперёд корабль сразу накрывает свою же надпись.</param>
+    public void Spawn(Vector3 worldPos, string text, Color color, float fontSize = 3.2f, float life = 0.8f,
+                      Transform follow = null)
     {
         TextMeshPro tmp = _free.Count > 0 ? _free.Pop() : Create();
         tmp.gameObject.SetActive(true);
@@ -36,8 +49,9 @@ public class FloatingTextPool : MonoBehaviour
         tmp.color = color;
         tmp.fontSize = fontSize;
         tmp.transform.position = worldPos;
+        tmp.renderer.enabled = !_hidden;
         _active.Add(tmp);
-        StartCoroutine(Animate(tmp, life));
+        StartCoroutine(Animate(tmp, life, follow));
     }
 
     private TextMeshPro Create()
@@ -53,14 +67,16 @@ public class FloatingTextPool : MonoBehaviour
         return tmp;
     }
 
-    private System.Collections.IEnumerator Animate(TextMeshPro tmp, float life)
+    private System.Collections.IEnumerator Animate(TextMeshPro tmp, float life, Transform follow)
     {
         float t = 0f;
         Vector3 start = tmp.transform.position;
+        Vector3 offset = follow != null ? start - follow.position : Vector3.zero;
         while (t < life)
         {
             t += Time.deltaTime;
             float k = Mathf.Clamp01(t / life);
+            if (follow != null) start = follow.position + offset;
             tmp.transform.position = start + Vector3.up * (k * 1.2f);
             Color c = tmp.color;
             c.a = 1f - k * k;

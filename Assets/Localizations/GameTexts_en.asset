@@ -446,6 +446,38 @@ MonoBehaviour:
     m_Localized: Coming soon
     m_Metadata:
       m_Items: []
+  - m_Id: 9871734915194881
+    m_Localized: "PLAY AGAIN"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194882
+    m_Localized: "CLOSE CALL! +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194883
+    m_Localized: "OVERDRIVE!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194884
+    m_Localized: "SHIELD DOWN"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194885
+    m_Localized: "HOLD LEFT"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194886
+    m_Localized: "HOLD RIGHT"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194887
+    m_Localized: "A OR ARROW"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194888
+    m_Localized: "D OR ARROW"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

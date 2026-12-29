@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Очки, комбо, множитель, рекорд (GDD §5 / DevTask шаг 7).
-/// Очки только за уничтожение. Комбо-таймер 3 с, множитель x1–x5 (таблица GDD §5).
+/// Очки за уничтожение и за пролёт впритирку (v1.11). Комбо-таймер 3 с, множитель x1–x5 (таблица GDD §5).
 /// Рекорд в PlayerPrefs.
 /// </summary>
 public class ScoreManager : MonoBehaviour
@@ -20,6 +20,10 @@ public class ScoreManager : MonoBehaviour
     public int Multiplier { get; private set; } = 1;
     public int Best { get; private set; }
     public bool NewBest { get; private set; }
+
+    /// <summary>Счётчики забега для аналитики (v1.11).</summary>
+    public int NearMisses { get; private set; }
+    public int Overdrives { get; private set; }
 
     /// <summary>Доля оставшегося окна комбо для HUD; 0 означает, что активной серии нет.</summary>
     public float ComboWindowRemaining01
@@ -36,6 +40,7 @@ public class ScoreManager : MonoBehaviour
 
     private int _combo;
     private float _comboTimer;
+    private int _nextOverdriveCombo; // порог серии, на котором сработает следующий форсаж
 
     public System.Action<int, int> OnScoreChanged; // score, multiplier
     public System.Action OnComboReset;
@@ -59,6 +64,7 @@ public class ScoreManager : MonoBehaviour
         GameEvents.MissileDestroyed += OnMissileDestroyed;
         GameEvents.MissileTimeout += OnMissileTimeout;
         GameEvents.Combo += OnComboEvent;
+        GameEvents.NearMiss += OnNearMiss;
     }
 
     private void OnDisable()
@@ -67,6 +73,7 @@ public class ScoreManager : MonoBehaviour
         GameEvents.MissileDestroyed -= OnMissileDestroyed;
         GameEvents.MissileTimeout -= OnMissileTimeout;
         GameEvents.Combo -= OnComboEvent;
+        GameEvents.NearMiss -= OnNearMiss;
     }
 
     private void Update()
@@ -82,6 +89,7 @@ public class ScoreManager : MonoBehaviour
             {
                 _combo = 0;
                 Multiplier = 1;
+                ResetOverdriveThreshold();
                 OnComboReset?.Invoke();
             }
         }
@@ -104,9 +112,27 @@ public class ScoreManager : MonoBehaviour
 
     private void OnComboEvent(Vector3 pos) => AddKill(config.comboMissileAsteroid, comboBonus: true);
 
+    private void OnNearMiss(Vector3 pos)
+    {
+        NearMisses++;
+        AddKill(config.nearMissScore);
+    }
+
+    /// <summary>Новая серия: форсаж снова ждёт первый порог.</summary>
+    private void ResetOverdriveThreshold()
+        => _nextOverdriveCombo = config != null ? config.overdriveComboStart : 0;
+
+    private void CheckOverdrive()
+    {
+        if (config == null || config.overdriveComboStart <= 0 || _combo < _nextOverdriveCombo) return;
+        _nextOverdriveCombo = _combo + Mathf.Max(1, config.overdriveComboStep);
+        Overdrives++;
+        GameEvents.RaiseOverdrive();
+    }
+
     private void AddKill(int basePoints, bool comboBonus = false)
     {
-        // Каждое уничтожение увеличивает combo counter на 1 (множитель — таблица GDD §5)
+        // Каждое уничтожение или пролёт впритирку увеличивает combo counter на 1 (множитель — таблица GDD §5)
         _combo++;
         int oldMultiplier = Multiplier;
         Multiplier = _combo switch
@@ -121,7 +147,9 @@ public class ScoreManager : MonoBehaviour
         Score += Mathf.RoundToInt(basePoints * perkMul) * Multiplier;
         _comboTimer = PerkManager.Instance != null ? PerkManager.Instance.ComboWindow : config.comboWindow;
         OnScoreChanged?.Invoke(Score, Multiplier);
-        PerkManager.Instance?.CheckThreshold(Score);
+        CheckOverdrive();
+        // Порог модуля проверяет только GameManager.Update в состоянии Playing: пуля, добившая
+        // астероид уже после гибели, открывала выбор поверх экрана смерти и снимала фриз.
 
         // Проверка рекорда
         if (Score > Best)
@@ -176,6 +204,9 @@ public class ScoreManager : MonoBehaviour
         Multiplier = 1;
         NewBest = false;
         _comboTimer = 0f;
+        NearMisses = 0;
+        Overdrives = 0;
+        ResetOverdriveThreshold();
         PerkManager.Instance?.ResetRun(); // перки забега сбрасываются (GDD §15.3: счётчик рероллов — за забег)
     }
 

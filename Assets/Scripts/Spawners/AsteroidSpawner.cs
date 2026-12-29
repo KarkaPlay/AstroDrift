@@ -22,7 +22,7 @@ public class AsteroidSpawner : MonoBehaviour
     private float _safeZone; // ArtDirection §5/§6: спавн угроз не раньше конца безопасной зоны
 
     /// <summary>Безопасная зона забега: 1.6 s (первый старт) / 0.6 s (рестарт). ArtDirection §5–§6.</summary>
-    public void SetSafeZone(float seconds) => _safeZone = Mathf.Max(0f, seconds);
+    public void SetSafeZone(float seconds) => _safeZone = _elapsed + Mathf.Max(0f, seconds); // от текущего момента: после Continue _elapsed не обнуляется
 
     public void Init(GameConfig cfg, DifficultyConfig diff, Camera camera, Transform poolParent)
     {

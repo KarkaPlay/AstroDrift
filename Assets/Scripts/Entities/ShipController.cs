@@ -45,6 +45,10 @@ public class ShipController : MonoBehaviour
     private float _menuAlpha = 1f;
 
     public bool IsDead => _dead;
+    public bool IsInvulnerable => _invulnerable;
+
+    /// <summary>Текущий поворот: +1 = влево, −1 = вправо, 0 = прямо (подсказка управления).</summary>
+    public int TurnInput { get; private set; }
 
     /// <summary>Текущая альфа меню-гашения (1 = корабль полностью виден). Диагностика/проверки.</summary>
     public float MenuAlpha => _menuAlpha;
@@ -205,6 +209,7 @@ public class ShipController : MonoBehaviour
     /// (меню/рестарт/continue). Первый старт: GameConfig.startAccelerateTime.</param>
     public void BeginRun(Vector3 startPos, float speed, float accelTime = 0f)
     {
+        TurnInput = 0;
         _targetSpeed = speed;
         _speed = accelTime > 0f ? 0f : speed;
         _accelDur = Mathf.Max(0f, accelTime);
@@ -344,6 +349,7 @@ public class ShipController : MonoBehaviour
             else if (axis > 0.3f) dir = -1;
         }
 
+        TurnInput = dir;
         _rb.rotation += dir * EffectiveAngularSpeed * Time.fixedDeltaTime;
         Vector2 forward = transform.up;
         _rb.linearVelocity = forward * _speed;

@@ -12,7 +12,8 @@ public class GameConfig : ScriptableObject
     [Header("Корабль (GDD §4.1 / §2)")]
     public float shipSpeed = 3.2f;          // стартовая скорость; дальше — Difficulty
     public float shipAngularSpeed = 180f;   // 180°/с (тюнинг 120–240)
-    public float shipRadius = 0.25f;        // прощающий хитбокс
+    [Tooltip("Прощающий хитбокс: не шире видимого корпуса (спрайт 0.54 x 0.86 ю)")]
+    public float shipRadius = 0.27f;
     [Tooltip("НЕ ИСПОЛЬЗУЕТСЯ: старт без неуязвимости/мигания (решение владельца). Поле оставлено для совместимости ассета; мигает только неуязвимость после continue")]
     public float shipInvulnerableTime = 0.5f;
 
@@ -53,6 +54,24 @@ public class GameConfig : ScriptableObject
     public int smallAsteroidScore = 10;
     public int mediumAsteroidScore = 25;
     public int largeAsteroidScore = 50;
+
+    [Header("Риск и форсаж (v1.11)")]
+    [Tooltip("Впритирку: зазор между хитбоксом корабля и краем астероида, ю. 0 = механика выключена")]
+    public float nearMissDistance = 0.45f;
+    [Tooltip("Впритирку: базовые очки (умножаются на комбо)")]
+    public int nearMissScore = 25;
+    [Tooltip("Впритирку: астероид моложе этого возраста не засчитывается (осколки у носа), сек")]
+    public float nearMissMinAge = 0.6f;
+    [Tooltip("Форсаж: на каком числе действий серии включается первый раз. 0 = выключен")]
+    public int overdriveComboStart = 8;
+    [Tooltip("Форсаж: через сколько действий той же серии включается повторно")]
+    public int overdriveComboStep = 12;
+    [Tooltip("Форсаж: длительность ускоренного веерного огня, сек")]
+    public float overdriveDuration = 4f;
+
+    [Header("Первые забеги (v1.11)")]
+    [Tooltip("Сколько первых забегов после установки начинаются с одним бесплатным щитом. 0 = выключено")]
+    public int noviceShieldRuns = 5;
 
     [Header("Перки и левелапы (GDD §15, Волна 1)")]
     [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: следующий = последний + (последняя разница + 1000)")]
