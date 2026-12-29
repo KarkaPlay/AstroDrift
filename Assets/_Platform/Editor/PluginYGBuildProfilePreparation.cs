@@ -127,6 +127,7 @@ public static class PluginYGBuildProfilePreparation
         AssetDatabase.SaveAssets();
 
         platform.ApplyProjectSettings();
+        EditorUtility.SetDirty(info); // плагин меняет InfoYG в памяти, не помечая ассет: на диске остались бы настройки прошлой платформы
         foreach (string define in PlatformDefines)
             DefineSymbols.RemoveDefine(define);
         InfoYG.SetPlatform(platform.nameFull); // asmdef-ы, отключающие SDK остальных платформ
