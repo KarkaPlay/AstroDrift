@@ -443,6 +443,38 @@ MonoBehaviour:
     m_Key: menu_shop_soon
     m_Metadata:
       m_Items: []
+  - m_Id: 9871734915194881
+    m_Key: retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194882
+    m_Key: near_miss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194883
+    m_Key: overdrive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194884
+    m_Key: shield_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194885
+    m_Key: hint_hold_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194886
+    m_Key: hint_hold_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194887
+    m_Key: hint_key_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9871734915194888
+    m_Key: hint_key_right
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

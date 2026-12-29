@@ -27,6 +27,8 @@ public class PickupManager : MonoBehaviour
     private long _nextEffectOrder;
 
     public int ShieldCharges { get; private set; }
+    /// <summary>Сколько секунд форсажа осталось (v1.11): для ауры корабля.</summary>
+    public float OverdriveTimeLeft { get; private set; }
     public bool HasShield => ShieldCharges > 0; // механический щит (пикап или rewarded-стартовый, §4.6)
 
     public void Init(PickupConfig cfg, DifficultyConfig diff, Transform poolParent)
@@ -68,6 +70,7 @@ public class PickupManager : MonoBehaviour
         ApplyEffectState(PickupType.SpreadShot);
         _nextEffectOrder = 0;
         ShieldCharges = 0;
+        OverdriveTimeLeft = 0f;
     }
 
     /// <summary>Rewarded-стартовый щит (§4.2): тот же механический щит, что пикап Shield.</summary>
@@ -152,6 +155,8 @@ public class PickupManager : MonoBehaviour
         // На экране смерти эффекты заморожены; Continue возобновит их с остатка.
         if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
 
+        if (OverdriveTimeLeft > 0f) OverdriveTimeLeft = Mathf.Max(0f, OverdriveTimeLeft - Time.deltaTime);
+
         for (int i = _effects.Count - 1; i >= 0; i--)
         {
             _effects[i].timeLeft -= Time.deltaTime;
@@ -190,14 +195,29 @@ public class PickupManager : MonoBehaviour
             return;
         }
 
+        AddTimedEffect(def.type, def.duration);
+    }
+
+    /// <summary>Форсаж (v1.11): ускоренный веерный огонь на duration секунд.
+    /// Использует те же стаки и лимиты, что пикапы, поэтому не ломает их потолок.</summary>
+    public void StartOverdrive(float duration)
+    {
+        if (duration <= 0f) return;
+        AddTimedEffect(PickupType.RapidFire, duration);
+        AddTimedEffect(PickupType.SpreadShot, duration);
+        OverdriveTimeLeft = Mathf.Max(OverdriveTimeLeft, duration);
+    }
+
+    private void AddTimedEffect(PickupType type, float duration)
+    {
         // Лимит относится к уникальным типам. Повтор эффекта добавляет независимый таймер.
-        int activeStacks = CountStacks(def.type);
-        if (activeStacks >= StackCap(def.type))
+        int activeStacks = CountStacks(type);
+        if (activeStacks >= StackCap(type))
         {
             // На cap повторный pickup продлевает стак, который истёк бы первым.
-            int nearestExpiry = FindNearestExpiryStack(def.type);
-            if (nearestExpiry >= 0) _effects[nearestExpiry].timeLeft += Mathf.Max(0f, def.duration);
-            ApplyEffectState(def.type);
+            int nearestExpiry = FindNearestExpiryStack(type);
+            if (nearestExpiry >= 0) _effects[nearestExpiry].timeLeft += Mathf.Max(0f, duration);
+            ApplyEffectState(type);
             return;
         }
 
@@ -212,11 +232,11 @@ public class PickupManager : MonoBehaviour
 
         _effects.Add(new TimedEffectStack
         {
-            type = def.type,
-            timeLeft = Mathf.Max(0f, def.duration),
+            type = type,
+            timeLeft = Mathf.Max(0f, duration),
             order = _nextEffectOrder++
         });
-        ApplyEffectState(def.type);
+        ApplyEffectState(type);
     }
 
     /// <summary>Поглощение удара щитом: true — удар поглощён (корабль не умирает).</summary>

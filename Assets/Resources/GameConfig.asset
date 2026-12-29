@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameConfig
   shipSpeed: 3.2
   shipAngularSpeed: 180
-  shipRadius: 0.4
+  shipRadius: 0.27
   shipInvulnerableTime: 0.5
   fireInterval: 0.3
   bulletSpeed: 18
@@ -65,6 +65,13 @@ MonoBehaviour:
   smallAsteroidScore: 10
   mediumAsteroidScore: 25
   largeAsteroidScore: 50
+  nearMissDistance: 0.45
+  nearMissScore: 25
+  nearMissMinAge: 0.6
+  overdriveComboStart: 8
+  overdriveComboStep: 12
+  overdriveDuration: 4
+  noviceShieldRuns: 5
   levelUpScoreThresholds: c800000058020000dc05000088130000401f0000e02e000068420000d859000030750000
   startShieldDailyRewarded: 1
   startShieldUnlockPilotLevel: 8

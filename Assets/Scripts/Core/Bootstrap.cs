@@ -152,6 +152,7 @@ public class Bootstrap : MonoBehaviour
         // Оружие корабля
         var weapon = ship.gameObject.AddComponent<ShipWeapon>();
         weapon.Init(config, ship, poolParent);
+        ship.gameObject.AddComponent<ShipAura>(); // щит и форсаж видны на корабле (v1.11)
 
         // Перки (Волна 1, GDD §15): модификаторы поверх GameConfig. До GameManager.Init.
         var perkCfg = Resources.Load<PerkConfig>("PerkConfig");

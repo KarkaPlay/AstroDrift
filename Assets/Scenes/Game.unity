@@ -2673,6 +2673,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &1801385799 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4219094789429295507, guid: 9f821071ee3f5428a880dde5ade9939e, type: 3}
+  m_PrefabInstance: {fileID: 1801385700}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!224 &1801385703 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5001732112876739394, guid: 9f821071ee3f5428a880dde5ade9939e, type: 3}
@@ -2825,6 +2836,7 @@ MonoBehaviour:
   deathSubtitle: {fileID: 1801385704}
   deathScorePanel: {fileID: 1801385703}
   homeBtn: {fileID: 1801385702}
+  retryBtn: {fileID: 1801385799}
   pauseToggleBtn: {fileID: 967892733}
   resumeBtn: {fileID: 365972193}
   quitBtn: {fileID: 399429434}

@@ -54,6 +54,15 @@ public static class AstroDriftLocalizationSetup
         ("death_subtitle", "ВАШ ПУТЬ ЗАКОНЧЕН", "YOUR JOURNEY IS OVER"),
         ("score_label", "ТЕКУЩИЙ РЕЗУЛЬТАТ", "RUN SCORE"),
         ("home_to_menu", "В МЕНЮ", "MAIN MENU"),
+        // v1.11: быстрый перезапуск, риск, форсаж, подсказка управления
+        ("retry", "ЕЩЁ РАЗ", "PLAY AGAIN"),
+        ("near_miss", "ВПРИТИРКУ! +{0}", "CLOSE CALL! +{0}"),
+        ("overdrive", "ФОРСАЖ!", "OVERDRIVE!"),
+        ("shield_down", "ЩИТ СБИТ", "SHIELD DOWN"),
+        ("hint_hold_left", "ДЕРЖИ СЛЕВА", "HOLD LEFT"),
+        ("hint_hold_right", "ДЕРЖИ СПРАВА", "HOLD RIGHT"),
+        ("hint_key_left", "A ИЛИ СТРЕЛКА", "A OR ARROW"),
+        ("hint_key_right", "D ИЛИ СТРЕЛКА", "D OR ARROW"),
         // Значения изменены редизайном (§4): только экран смерти. Ключ home НЕ трогаем — он шарится с PausePanel.
         ("continue_cta", "ПРОДОЛЖИТЬ ЗА РЕКЛАМУ", "CONTINUE FOR AD"),
         ("continue_caption", "Вернитесь в игру и сохраните свой прогресс", "Return to the game and keep your progress"),

@@ -21,7 +21,7 @@ public class MissileSpawner : MonoBehaviour
     private float _safeZone; // ArtDirection §5/§6: спавн угроз не раньше конца безопасной зоны
 
     /// <summary>Безопасная зона забега: 1.6 s (первый старт) / 0.6 s (рестарт). ArtDirection §5–§6.</summary>
-    public void SetSafeZone(float seconds) => _safeZone = Mathf.Max(0f, seconds);
+    public void SetSafeZone(float seconds) => _safeZone = _elapsed + Mathf.Max(0f, seconds); // от текущего момента: после Continue _elapsed не обнуляется
 
     public void Init(GameConfig cfg, DifficultyConfig diff, Camera camera, Transform poolParent)
     {
@@ -59,11 +59,18 @@ public class MissileSpawner : MonoBehaviour
     /// ReleaseAll не спамит GameEvents — очки/juice при рестарте не нужны.</summary>
     public void ResetSpawner()
     {
+        ClearMissiles();
+        _elapsed = 0f;
+        _timer = 0f;
+    }
+
+    /// <summary>Continue: гасим ракеты и предупреждения, но время забега сохраняем —
+    /// иначе угроза ракет откатывалась к началу и пропадала на ~30 с.</summary>
+    public void ClearMissiles()
+    {
         _pool.ReleaseAll();
         MissileWarning.HideAll(); // UX5.8: все индикаторы обратно в пул (рестарт/continue/Home)
         _activeCount = 0;
-        _elapsed = 0f;
-        _timer = 0f;
     }
 
     private void Update()

@@ -34,8 +34,8 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: db704bdc5491b4388883e32acc341da0, type: 3}
   rarity: 1
   maxStacks: 2
-  unlockedByDefault: 0
-  unlockPilotLevel: 11
+  unlockedByDefault: 1
+  unlockPilotLevel: 0
   valuePerStack: 1
   references:
     version: 2
