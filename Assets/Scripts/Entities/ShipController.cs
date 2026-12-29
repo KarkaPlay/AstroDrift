@@ -39,7 +39,8 @@ public class ShipController : MonoBehaviour
     private readonly List<Color> _trailStart = new List<Color>();
     private readonly List<Color> _trailEnd = new List<Color>();
     private readonly List<float> _trailWidth = new List<float>();
-    private const float TintedTrailWidth = 1.5f; // во сколько раз след шире при полной окраске
+    public const int TrailSortingOrder = -1; // под корпусом: золотой след не должен пачкать белый силуэт
+    private const float TintedTrailWidth = 1.2f; // во сколько раз след шире при полной окраске
     private Color _trailTint = Color.white;
     private float _trailTintAmount;
     private MaterialPropertyBlock _mpb;
@@ -91,6 +92,7 @@ public class ShipController : MonoBehaviour
         {
             trail.autodestruct = false;
             trail.emitting = false;
+            trail.sortingOrder = TrailSortingOrder;
             _trails.Add(trail);
             _trailStart.Add(trail.startColor);
             _trailEnd.Add(trail.endColor);

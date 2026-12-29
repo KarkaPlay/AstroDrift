@@ -28,8 +28,9 @@ public class ShipAura : MonoBehaviour
     private const float ShardLife = 0.45f;
     private const float PulseLife = 0.35f;
     private const float FlameTop = -0.28f;
-    private const float FlameLength = 1.25f;
+    private const float FlameLength = 0.85f;
     private const float SputterTime = 1f;   // последняя секунда форсажа: выхлоп захлёбывается
+    private const int BehindHull = ShipController.TrailSortingOrder;
     private const int StreakCount = 3;
     private const float StreakLife = 0.32f;
 
@@ -81,8 +82,8 @@ public class ShipAura : MonoBehaviour
             };
         }
 
-        _fill = CreateMesh("ShieldFill", ClosedShape(0f));
-        _flame = CreateMesh("OverdriveFlame", FlameShape);
+        _fill = CreateMesh("ShieldFill", ClosedShape(0f), 1);
+        _flame = CreateMesh("OverdriveFlame", FlameShape, BehindHull);
         _flame.transform.localPosition = new Vector3(0f, FlameTop, 0f);
         _pulse = CreateLine(transform, "OverdrivePulse", ClosedShape(0f), true);
 
@@ -94,6 +95,7 @@ public class ShipAura : MonoBehaviour
         {
             _streaks[i] = CreateLine(null, "NearMissStreak", new Vector2[2], false);
             _streaks[i].useWorldSpace = true;
+            _streaks[i].sortingOrder = BehindHull; // позади астероида, иначе штрихи читаются царапинами на нём
         }
     }
 
@@ -138,7 +140,7 @@ public class ShipAura : MonoBehaviour
         for (int i = 0; i < StreakCount; i++)
         {
             Vector3 start = transform.position
-                + transform.right * (side * (0.46f + 0.15f * i))
+                + transform.right * (side * (0.36f + 0.11f * i))
                 + transform.up * (0.35f - 0.32f * i);
             _streaks[i].SetPosition(0, start);
             _streaks[i].SetPosition(1, start - transform.up * (1.5f - 0.35f * i));
@@ -232,7 +234,9 @@ public class ShipAura : MonoBehaviour
         {
             float k = 1f - (1f - p) * (1f - p);
             _pulse.transform.localScale = Vector3.one * Mathf.Lerp(0.8f, 2f, k);
-            SetLineColor(_pulse, WithAlpha(Palette.Gold, 1f - k));
+            // Тает толщиной, а не альфой: полупрозрачное золото на чёрном выглядит грязно-коричневым.
+            _pulse.widthMultiplier = LineWidth * 1.4f * (1f - p);
+            SetLineColor(_pulse, Palette.Gold);
         }
     }
 
@@ -290,14 +294,14 @@ public class ShipAura : MonoBehaviour
         return line;
     }
 
-    private MeshRenderer CreateMesh(string meshName, Vector2[] shape)
+    private MeshRenderer CreateMesh(string meshName, Vector2[] shape, int order)
     {
         var go = new GameObject(meshName);
         go.transform.SetParent(transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = GeometryFactory.FromPoints(shape).Mesh;
         var mesh = go.AddComponent<MeshRenderer>();
         mesh.sharedMaterial = MaterialProvider.Shared;
-        mesh.sortingOrder = 1;
+        mesh.sortingOrder = order;
         mesh.enabled = false;
         return mesh;
     }
