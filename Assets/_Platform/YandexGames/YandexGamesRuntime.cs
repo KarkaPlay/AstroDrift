@@ -1,4 +1,4 @@
-#if STORE_YANDEX
+#if STORE_YANDEX || (UNITY_EDITOR && YandexGamesPlatform_yg)
 using System;
 using System.Collections;
 using UnityEngine;

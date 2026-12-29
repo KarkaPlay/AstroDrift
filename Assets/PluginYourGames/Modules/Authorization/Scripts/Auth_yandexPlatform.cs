@@ -1,4 +1,5 @@
-﻿#if YandexGamesPlatform_yg && (UNITY_WEBGL || UNITY_EDITOR) // AstroDrift baseline fix (ТЗ §2.6)
+﻿#if YandexGamesPlatform_yg
+
 using UnityEngine;
 using System.Runtime.InteropServices;
 
@@ -113,4 +114,5 @@ namespace YG.Insides
         }
     }
 }
+
 #endif

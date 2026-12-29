@@ -3,6 +3,7 @@ using System;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using YG;
 
 /// <summary>Small deterministic checks for the shared callback latch used by Yandex/RuStore.</summary>
 public static class RewardedAdContractChecks
@@ -14,11 +15,109 @@ public static class RewardedAdContractChecks
         CloseErrorAndNoOpenFailClosed();
         LateAndMismatchedCallbacksCannotRewardAnotherRequest();
         QuarantineAllowsRetryAfterCooldown();
+#if YandexGamesPlatform_yg
+        YandexGamesServiceCallbacksAndStickyPolicy();
+#endif
 #if STORE_RUSTORE
         RuStoreServiceCallbacksAreOneShot();
 #endif
         Debug.Log("[AdsContractChecks] PASS: reward/close/error/no-open/duplicate/late callback/cooldown cases.");
     }
+
+#if YandexGamesPlatform_yg
+    private static void YandexGamesServiceCallbacksAndStickyPolicy()
+    {
+        var sdkStateField = typeof(YG2).GetField("_SDKEnabled", BindingFlags.Static | BindingFlags.NonPublic);
+        bool previousSdkState = (bool)sdkStateField.GetValue(null);
+        sdkStateField.SetValue(null, false);
+        IAdsService routeService = YandexGamesInstaller.CreateAdsService();
+        Require(routeService is YandexGamesAdsService, "Yandex installer factory selects PluginYG Yandex ads service");
+        var service = (YandexGamesAdsService)routeService;
+        try
+        {
+            var latchField = typeof(YandexGamesAdsService).GetField("_rewarded", BindingFlags.Instance | BindingFlags.NonPublic);
+            var latch = (RewardedAdCompletion)latchField.GetValue(service);
+            int callbackCount = 0;
+            bool result = true;
+
+            latch.Begin("before-open", value => { callbackCount++; result = value; });
+            Invoke(service, "OnReward", "before-open");
+            Invoke(service, "OnRewardedClosed");
+            Require(callbackCount == 1 && !result, "Yandex reward-before-open is denied");
+
+            result = false;
+            latch.Begin("opened-success", value => { callbackCount++; result = value; });
+            Invoke(service, "OnRewardedOpened");
+            Invoke(service, "OnReward", "opened-success");
+            Invoke(service, "OnRewardedClosed");
+            Invoke(service, "OnRewardedClosed");
+            Require(callbackCount == 2 && result, "Yandex opened + matching reward + close grants once");
+
+            result = true;
+            latch.Begin("error-after-reward", value => { callbackCount++; result = value; });
+            Invoke(service, "OnRewardedOpened");
+            Invoke(service, "OnReward", "error-after-reward");
+            Invoke(service, "OnRewardedError");
+            Require(callbackCount == 3 && !result, "Yandex terminal error denies even after reward callback");
+
+            result = true;
+            latch.Begin("mismatch", value => { callbackCount++; result = value; });
+            Invoke(service, "OnRewardedOpened");
+            Invoke(service, "OnReward", "wrong-id");
+            Invoke(service, "OnRewardedClosed");
+            Require(callbackCount == 4 && !result, "Yandex mismatched reward ID is denied");
+        }
+        finally
+        {
+            service.Dispose();
+        }
+
+        if (YG2.infoYG.Basic.platform.NameBase() != "YandexGames")
+        {
+            sdkStateField.SetValue(null, previousSdkState);
+            return;
+        }
+
+        IPlatformsYG2 previousPlatform = YG2.iPlatform;
+        var stickyMessages = new System.Collections.Generic.List<string>();
+        Application.LogCallback logCallback = (condition, stackTrace, type) =>
+        {
+            if (condition.Contains("StickyAdv")) stickyMessages.Add(condition);
+        };
+        Application.logMessageReceived += logCallback;
+        try
+        {
+            YG2.iPlatform = new PlatformYG2();
+            sdkStateField.SetValue(null, false);
+            var bannerService = new YandexGamesAdsService();
+            try
+            {
+                bannerService.HideBanner(); // menu/pause calls cannot turn off the sticky
+                sdkStateField.SetValue(null, true);
+                Invoke(bannerService, "OnSdkReady");
+                bannerService.ShowBanner();
+                bannerService.HideBanner();
+                Require(stickyMessages.Exists(message => message.Contains("StickyAdv Show")), "Yandex sticky activated after SDK readiness");
+                Require(!stickyMessages.Exists(message => message.Contains("StickyAdv Hide")), "Yandex menu/pause hide does not hide sticky");
+            }
+            finally
+            {
+                bannerService.Dispose();
+            }
+        }
+        finally
+        {
+            Application.logMessageReceived -= logCallback;
+            YG2.iPlatform = previousPlatform;
+            sdkStateField.SetValue(null, previousSdkState);
+        }
+    }
+
+    private static void Invoke(object target, string methodName, params object[] args)
+    {
+        typeof(YandexGamesAdsService).GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
+    }
+#endif
 
     private static void SuccessIsGrantedOnce()
     {

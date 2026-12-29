@@ -30,22 +30,16 @@ namespace YG.EditorScr.BuildModify
 #endif
         }
 
-        /// <summary>
-        /// Имя площадки в имени zip-архива. Приоритет — активный Build Profile (Unity 6):
-        /// itch-билд (профиль ItchIO) получит ..._Itch_Build(N).zip, а не ..._YandexGames_...
-        /// Для YandexGames имя профиля совпадает с прежним (currentPlatformBaseName) — поведение не меняется.
-        /// Фолбэк на платформу YG2 — если Build Profile недоступен.
-        /// </summary>
+        // AstroDrift: имя площадки берётся из активного Build Profile, иначе itch-сборка
+        // попадала бы в архив с именем YandexGames. Сохранять при обновлении PluginYG.
         private static string ArchivePlatformName()
         {
             var profile = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
-            if (profile != null)
-            {
-                if (profile.name == "ItchIO")
-                    return "Itch";
-                return profile.name;
-            }
-            return PlatformSettings.currentPlatformBaseName;
+
+            if (profile == null)
+                return PlatformSettings.currentPlatformBaseName;
+
+            return profile.name == "ItchIO" ? "Itch" : profile.name;
         }
     }
 }

@@ -63,4 +63,17 @@ public sealed class RewardedAdCompletion
         callback(rewarded);
         return rewarded;
     }
+
+    public bool Fail()
+    {
+        if (!IsPending)
+            return false;
+
+        Action<bool> callback = _callback;
+        _requestId = null;
+        _callback = null;
+        _rewarded = false;
+        callback(false);
+        return true;
+    }
 }
