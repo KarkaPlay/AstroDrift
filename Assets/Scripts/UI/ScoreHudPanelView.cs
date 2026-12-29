@@ -11,9 +11,9 @@ public sealed class ScoreHudPanelView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI multiplierText;
     [SerializeField] private RectTransform multiplierRoot;
-    [SerializeField] private HudRingGraphic comboTimerRing;
+    [SerializeField] private Image multiplierSlab;
+    [SerializeField] private Image comboTimerFill;
     [SerializeField] private Image perkProgressFill;
-    [SerializeField] private Image perkProgressGlow;
     [SerializeField] private GameObject perkProgressRoot;
     [SerializeField] private Button pauseButton;
     [SerializeField] private CanvasGroup canvasGroup;
@@ -22,7 +22,7 @@ public sealed class ScoreHudPanelView : MonoBehaviour
     [SerializeField] private Color[] tierColors =
     {
         Color.white,
-        new Color(0.40f, 1f, 0.40f, 1f),
+        new Color(0.349f, 0.941f, 0.549f, 1f),
         new Color(0.40f, 0.80f, 1f, 1f),
         new Color(1f, 0.40f, 1f, 1f),
         new Color(1f, 0.84f, 0f, 1f)
@@ -63,17 +63,13 @@ public sealed class ScoreHudPanelView : MonoBehaviour
             {
                 string label = MultiplierLabels[multiplier - 1];
                 if (multiplierText.text != label) multiplierText.text = label;
-                multiplierText.color = tier;
+                multiplierText.color = multiplier > 1 ? Palette.Ink : tier;
             }
-            if (comboTimerRing != null)
-            {
-                comboTimerRing.startColor = tier;
-                comboTimerRing.endColor = tier;
-                comboTimerRing.SetVerticesDirty();
-                comboTimerRing.SetProgress(remaining01);
-            }
+            // Без серии плашка тёмная и не отвлекает от полёта.
+            if (multiplierSlab != null) multiplierSlab.color = multiplier > 1 ? tier : Palette.Slab;
+            if (comboTimerFill != null) comboTimerFill.color = tier;
         }
-        if (comboTimerRing != null) comboTimerRing.SetProgress(remaining01);
+        SetFillWidth(comboTimerFill, Mathf.Clamp01(remaining01));
     }
 
     public void SetPerkProgress(bool available, float progress01, bool animate)
@@ -144,7 +140,6 @@ public sealed class ScoreHudPanelView : MonoBehaviour
     {
         amount = Mathf.Clamp01(amount);
         SetFillWidth(perkProgressFill, amount);
-        SetFillWidth(perkProgressGlow, amount);
     }
 
     private static void SetFillWidth(Image image, float amount)

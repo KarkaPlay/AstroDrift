@@ -7,7 +7,8 @@ using UnityEngine;
 /// <summary>Augments the existing pilot card without replacing its artwork or scene links.</summary>
 public static class MenuProgressPresentationSetup
 {
-    [MenuItem("AstroDrift/Update Menu XP Presentation")]
+    // Отключено: вернёт старый вид. Источник оформления — сами префабы (Docs/Art/PosterUI.md).
+    // [MenuItem("AstroDrift/Update Menu XP Presentation")]
     public static void Apply()
     {
         const string path = "Assets/Prefabs/Menu/LevelCard.prefab";

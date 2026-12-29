@@ -11,7 +11,8 @@ public static class UpgradeUxMigration
     private const string CardPath = "Assets/Prefabs/Upgrade/UpgradeCard.prefab";
     private const string PanelPath = "Assets/Prefabs/Upgrade/UpgradePanel.prefab";
 
-    [MenuItem("AstroDrift/Update Upgrade Layout")]
+    // Отключено: вернёт старый вид. Источник оформления — сами префабы (Docs/Art/PosterUI.md).
+    // [MenuItem("AstroDrift/Update Upgrade Layout")]
     public static void Apply()
     {
         SeedStrings();

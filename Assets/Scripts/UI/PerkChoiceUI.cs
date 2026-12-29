@@ -6,8 +6,8 @@ using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 
 /// <summary>
-/// Оверлей перк-левелапа (GDD §15.3): затемнение 50% чёрного, Star, «УРОВЕНЬ ПОВЫШЕН»,
-/// до 3 карт (название + описание из PerkDefinition) и кнопка реролла (первый за забег
+/// Оверлей перк-левелапа (GDD §15.3): затемнение, зелёная плашка «УРОВЕНЬ ПОВЫШЕН»,
+/// до 3 карт строками (название + описание из PerkDefinition) и кнопка реролла (первый за забег
 /// бесплатный, далее за рекламу — подпись переключается кодом по ключу).
 /// Внешний вид живёт в префабах (AstroDrift → Build LevelUp Prefabs), здесь только
 /// данные: иконка/ключи текстов карт, выбор префаба _New для первого стака перка.
@@ -34,7 +34,7 @@ public class PerkChoiceUI : MonoBehaviour
     private Coroutine _rerollBtnRoutine;
     private bool _rerollCardsSettled;
 
-    private const float CardW = 300f, CardH = 420f, CardGap = 30f;
+    private const float CardW = 960f, CardH = 250f, CardGap = 30f;
     private const string CaptionAdKey = "reroll_caption";
     private const string CaptionFreeKey = "reroll_caption_free";
 
@@ -337,7 +337,7 @@ public class PerkChoiceUI : MonoBehaviour
     private IEnumerator ShowRoutine()
     {
         var cg = Cg(_panel);
-        // Затемнение 50% уже в префабе — гасим/поднимаем только CanvasGroup, unscaled
+        // Затемнение уже в префабе — гасим/поднимаем только CanvasGroup, unscaled
         float t = 0f;
         while (t < 0.2f)
         {
@@ -358,8 +358,8 @@ public class PerkChoiceUI : MonoBehaviour
         if (_currentOffers == null || _cardsRoot == null) return;
 
         int n = _currentOffers.Length;
-        float totalW = n * CardW + (n - 1) * CardGap;
-        float startX = -totalW * 0.5f + CardW * 0.5f;
+        float totalH = n * CardH + (n - 1) * CardGap;
+        float startY = totalH * 0.5f - CardH * 0.5f; // строки сверху вниз
 
         for (int i = 0; i < n; i++)
         {
@@ -377,7 +377,7 @@ public class PerkChoiceUI : MonoBehaviour
             card.name = (isNew ? "UpgradeCard_New_" : "UpgradeCard_") + i;
             var rt = (RectTransform)card.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(startX + i * (CardW + CardGap), 0f);
+            rt.anchoredPosition = new Vector2(0f, startY - i * (CardH + CardGap));
             rt.sizeDelta = new Vector2(CardW, CardH);
 
             FillCard(card, def);

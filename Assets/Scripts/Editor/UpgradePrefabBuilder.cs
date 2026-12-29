@@ -52,7 +52,8 @@ public static class UpgradePrefabBuilder
     private const float IconGap = 16f;   // иконка → текстовый блок
     private const float StatusW = 150f;  // правый узел состояния («✓» / замок)
 
-    [MenuItem("AstroDrift/Build Upgrade Prefabs")]
+    // Отключено: вернёт старый вид. Источник оформления — сами префабы (Docs/Art/PosterUI.md).
+    // [MenuItem("AstroDrift/Build Upgrade Prefabs")]
     public static void BuildAll()
     {
         var log = new System.Text.StringBuilder();

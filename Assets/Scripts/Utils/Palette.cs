@@ -35,7 +35,7 @@ public static class Palette
     // Мета-прогрессия (GDD §9, Волна 1): пикапы, XP bar, рамки карт перков
     public static readonly Color PickupRapidFire = Hex("#FFD700");
     public static readonly Color PickupShield = Hex("#66CCFF");
-    public static readonly Color XpBar = Hex("#66FF66");
+    public static readonly Color XpBar = Hex("#59F08C");
     public static readonly Color PerkCommon = Hex("#AAAAAA");
     public static readonly Color PerkRare = Hex("#66CCFF");
 
@@ -43,6 +43,13 @@ public static class Palette
     // не более одного золотого элемента в кадре (NEW BEST / сегмент CTA-линии).
     public static readonly Color UiAccent = Hex("#FFD700"); // = Gold, семантический алиас
     public static readonly Color UiLine = Hex("#2A2A2A");   // тонкие разделители кнопок = UiPanelFrame, алиас
+
+    // Плашки (Docs/Art/PosterUI.md): ровный цвет, чернила на цветном, белый на тёмном.
+    public static readonly Color Ink = Hex("#0B0B0B");
+    public static readonly Color PosterRed = Hex("#FF3B30");
+    public static readonly Color Slab = Hex("#1A1A1A");
+    public static readonly Color SlabMuted = Hex("#3A3A3A");
+    public static readonly Color Track = Hex("#333333");
 
     public static Color AsteroidShade(float t)
     {
