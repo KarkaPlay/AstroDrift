@@ -285,7 +285,7 @@ public class GameManager : MonoBehaviour
             ship.SetInvulnerable(1.0f); // короткая неуязвимость, чтобы не съело два объекта разом
             // Потеря щита обязана читаться: без неё спасение выглядит как баг столкновений.
             _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
-            SpawnRunText(ship.transform.position + Vector3.up * 1.1f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
+            SpawnRunText(1.5f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
             AudioManager.Instance?.PlayBigExplosion();
             return;
         }
@@ -666,17 +666,19 @@ public class GameManager : MonoBehaviour
     private void OnMissileTimeout(Vector3 pos)
         => _particles.Burst(pos, Palette.Missile, 4, 1f, 2f, 0.4f, 0.08f, 0.15f);
 
-    /// <summary>Локализованный текст над событием; пока таблица не загружена — запасная строка.</summary>
-    private void SpawnRunText(Vector3 pos, string key, string fallback, Color color, float size, params object[] args)
+    /// <summary>Локализованный текст над кораблём (едет вместе с ним); пока таблица не загружена — запасная строка.</summary>
+    private void SpawnRunText(float height, string key, string fallback, Color color, float size, params object[] args)
     {
         string text = args.Length > 0 ? L10n.GetFormatted(key, args) : L10n.Get(key);
-        _floatingText.Spawn(pos, string.IsNullOrEmpty(text) ? fallback : text, color, size, 0.9f);
+        Transform ship = _ship.transform;
+        _floatingText.Spawn(ship.position + Vector3.up * height, string.IsNullOrEmpty(text) ? fallback : text,
+            color, size, 0.9f, ship);
     }
 
     private void OnNearMiss(Vector3 pos)
     {
         _particles.Burst(pos, Palette.PickupShield, 6, 1.5f, 3f, 0.35f, 0.08f, 0.16f);
-        SpawnRunText(pos + Vector3.up * 0.9f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
+        SpawnRunText(1.5f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
             Palette.PickupShield, 3.4f, _config.nearMissScore.ToString());
         AudioManager.Instance?.PlayNearMiss();
     }
@@ -688,7 +690,7 @@ public class GameManager : MonoBehaviour
         Vector3 pos = _ship.transform.position;
         _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
         _particles.Burst(pos, Palette.Gold, 14, 3f, 5.5f, 0.6f, 0.12f, 0.25f);
-        SpawnRunText(pos + Vector3.up * 1.6f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
+        SpawnRunText(2.3f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
         AudioManager.Instance?.PlayPerkLevelUp();
     }
 
