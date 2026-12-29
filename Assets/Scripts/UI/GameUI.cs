@@ -1224,7 +1224,7 @@ public class GameUI : MonoBehaviour
         int score = _score.Score;
         if (scoreHudPanel != null)
         {
-            scoreHudPanel.SetScore(Format(score).Replace(',', ' '));
+            scoreHudPanel.SetScore(Format(score));
             bool visible = _screen == Screen.Hud || _screen == Screen.Pause;
             scoreHudPanel.SetVisible(visible);
             scoreHudPanel.SetCombo(_score.Multiplier, _score.ComboWindowRemaining01);
@@ -1453,5 +1453,5 @@ public class GameUI : MonoBehaviour
         GameManager.Instance.GoHome();
     }
 
-    private static string Format(int v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Format(int v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
 }
