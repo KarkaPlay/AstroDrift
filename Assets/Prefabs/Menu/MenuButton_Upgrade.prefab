@@ -99,9 +99,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9085360844056872332, guid: 925f169c4dcf247b3b8cdf7dbfb1270c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7661696586370311638}
-    - targetCorrespondingSourceObject: {fileID: 9085360844056872332, guid: 925f169c4dcf247b3b8cdf7dbfb1270c, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3110045406419304785}
   m_SourcePrefab: {fileID: 100100000, guid: 925f169c4dcf247b3b8cdf7dbfb1270c, type: 3}
 --- !u!1 &4627545373084717521 stripped
 GameObject:
@@ -148,19 +145,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &3110045406419304785
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4627545373084717521}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5556b55fef774c2fb87adf351d6f704, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TypeRoleTag
-  styleId: cta
 --- !u!114 &6688603009489772743 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7133500106259068058, guid: 925f169c4dcf247b3b8cdf7dbfb1270c, type: 3}

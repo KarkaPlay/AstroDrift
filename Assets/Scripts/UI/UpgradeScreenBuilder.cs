@@ -280,8 +280,7 @@ public class UpgradeScreenBuilder : MonoBehaviour
         var nodeRt = (RectTransform)nodeGo.transform;
         nodeRt.SetParent(cellRt, false);
         var nodeImg = nodeGo.GetComponent<Image>();
-        nodeImg.sprite = nodeSprite;
-        nodeImg.type = Image.Type.Sliced;
+        nodeGo.AddComponent<SlantShape>().Set(18f, 18f);
         nodeImg.raycastTarget = false;
         var nodeLe = nodeGo.GetComponent<LayoutElement>();
         nodeLe.preferredWidth = nodeSize;
@@ -296,13 +295,13 @@ public class UpgradeScreenBuilder : MonoBehaviour
         numRt.SetParent(nodeRt, false);
         Stretch(numRt);
         var num = numGo.GetComponent<TextMeshProUGUI>();
-        num.font = StyleFont(TypographyStyles.Cta);
+        num.font = StyleFont(TypographyStyles.Title);
         num.text = level.ToString();
         num.alignment = TextAlignmentOptions.Center;
-        num.fontSize = 32f;
+        num.fontSize = 44f;
         num.raycastTarget = false;
-        nodeImg.color = current ? Palette.XpBar : new Color(0.14f, 0.18f, 0.22f, 1f);
-        num.color = current ? Palette.UiPanel : passed ? Palette.XpBar : Palette.SecondaryText;
+        nodeImg.color = current ? Palette.XpBar : Palette.Track;
+        num.color = current ? Palette.Ink : passed ? Palette.XpBar : Palette.SecondaryText;
 
         // ——— подписи текущего уровня: создаются только здесь и только для него ———
         if (hasExtras)
@@ -386,13 +385,10 @@ public class UpgradeScreenBuilder : MonoBehaviour
         lineBgRt.SetParent(lineRt, false);
         Stretch(lineBgRt);
         var lineBg = lineBgGo.GetComponent<Image>();
-        lineBg.sprite = connectorSprite;
-        lineBg.type = Image.Type.Sliced;
-        lineBg.color = Palette.UiPanelFrame;
         lineBg.raycastTarget = false;
 
         // The fixed header is the single XP indicator; timeline segments only show completed levels.
-        lineBg.color = passed ? Palette.XpBar : Palette.UiPanelFrame;
+        lineBg.color = passed ? Palette.XpBar : Palette.Track;
     }
 
     private void BuildCard(RectTransform column, UnlockEntry entry, bool unlocked)

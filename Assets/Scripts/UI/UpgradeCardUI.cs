@@ -38,7 +38,7 @@ public class UpgradeCardUI : MonoBehaviour
         if (nameText != null)
         {
             nameText.text = title;
-            nameText.color = Palette.ScoreText;
+            nameText.color = unlocked ? Palette.ScoreText : Palette.SecondaryText;
         }
 
         bool hasDesc = !string.IsNullOrEmpty(desc);
@@ -59,8 +59,7 @@ public class UpgradeCardUI : MonoBehaviour
         }
         LayoutText(hasDesc);
         if (cardBackground != null)
-            cardBackground.color = unlocked && available
-                ? new Color(0.18f, 0.27f, 0.25f, 1f) : new Color(0.17f, 0.21f, 0.25f, 1f);
+            cardBackground.color = Palette.Slab;
 
         // —— Правый узел состояния: один значок (замок / ✓) ——
         // Значки — спрайты, а не глифы: ни один шрифт проекта не содержит U+2713/U+1F512,
@@ -87,7 +86,7 @@ public class UpgradeCardUI : MonoBehaviour
             // и берёт цвет из данных (пикап = его color).
             iconBg.color = unlocked
                 ? (hasSprite ? Palette.XpBar : iconTint)
-                : Palette.UiPanelFrame;
+                : Palette.Track;
     }
 
     private void OnRectTransformDimensionsChange()

@@ -23,7 +23,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3353502815161178484, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_fontSize
-      value: 18
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_Pivot.x
@@ -51,11 +51,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 450
+      value: 760
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 160
+      value: 150
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_LocalPosition.x
@@ -91,7 +91,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -400
+      value: -690
       objectReference: {fileID: 0}
     - target: {fileID: 6552418357338486957, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -107,7 +107,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7313068376121694646, guid: 2957da365d74d40a19fc3aa6871b4cab, type: 3}
       propertyPath: m_fontSize
-      value: 28.6
+      value: 44
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

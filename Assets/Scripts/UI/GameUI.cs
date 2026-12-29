@@ -32,6 +32,8 @@ public class GameUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI startBestValue;  // число рекорда (ключ best_value)
     [SerializeField] private TextMeshProUGUI ctaText;
     [SerializeField] private Button tapToPlayBtn;     // полноэкранная невидимая зона тапа (ux4-5)
+    [SerializeField] private RectTransform startBand; // цветная плашка под логотипом: уходит вместе с ним
+    [SerializeField] private RectTransform ctaRoot;   // плашка «ТАП — СТАРТ», ctaText внутри неё
     [SerializeField] private Image logoImage;         // «Astro Drift» — картинка вместо текста (любая локаль)
 
     [Header("UI v3: мета-прогрессия (GDD §11, Волна 1)")]
@@ -89,12 +91,11 @@ public class GameUI : MonoBehaviour
     private ScoreManager _score;
     private int _lastMultiplier = 1;
     private Screen _screen;
-    private RectTransform _canvasRt;   // для адаптивного лэйаута (высота кадра в юнитах)
     private float _lastLayoutH = -1f;  // кэш высоты: ре-лейаут только при смене разрешения
     private const float RefHeight = 1920f; // референс CanvasScaler — база пропорции стартовой группы
 
     // Авторская раскладка стартовой группы (источник истины): кэш позиций/размеров из сцены.
-    private struct RestEntry { public RectTransform rt; public Vector2 basePos; public Vector2 baseSize; public Vector2 restPos; }
+    private struct RestEntry { public RectTransform rt; public Vector2 basePos; public Vector2 restPos; public bool spread; }
     private readonly List<RestEntry> _restEntries = new List<RestEntry>();
     private bool _restCaptured;
     private readonly List<Coroutine> _transitions = new List<Coroutine>();
@@ -138,7 +139,6 @@ public class GameUI : MonoBehaviour
                 pauseBtn = pauseToggleBtn.gameObject;
             }
         }
-        if (startPanel != null) _canvasRt = startPanel.transform.parent as RectTransform;
         ApplyAdaptiveStartLayout();
 
         // Поведение кнопок (структура — в сцене, обработчики — здесь).
@@ -167,7 +167,7 @@ public class GameUI : MonoBehaviour
         if (continueBtn != null) continueBtn.onClick.AddListener(OnContinueTapped);
         if (homeBtn != null) homeBtn.onClick.AddListener(HomeWithInterstitial);
         if (retryBtn != null) retryBtn.onClick.AddListener(RetryWithInterstitial);
-        if (startPanel != null) ControlHint.Create(startPanel.transform.parent, ctaText);
+        if (startPanel != null) ControlHint.Create(startPanel.transform.parent, startBest);
         if (startShieldBtn != null) startShieldBtn.onClick.AddListener(OnStartShieldTapped);
         // §8: XP приходит событием на каждой смерти (GrantRunXp) — подписка живёт весь рантайм,
         // флаг читает ShowStartCascade при возврате в меню.
@@ -202,6 +202,8 @@ public class GameUI : MonoBehaviour
         if (scoreHudPanel == null) Debug.LogError("GameUI: scoreHudPanel не назначен — подключите ScoreHudPanel.prefab.", this);
         if (scoreText == null) Debug.LogError("GameUI: scoreText не назначен — HUD-счёт не обновится.", this);
         if (perkProgressBarFill == null) Debug.LogError("GameUI: perkProgressBarFill не назначен — бар перка не обновится (Hud/Score/PerkProgressBarBg/PerkProgressBarFill).", this);
+        if (startBand == null) Debug.LogError("GameUI: startBand не назначен — плашка меню не уйдёт при старте (StartPanel/PosterBand).", this);
+        if (ctaRoot == null) Debug.LogError("GameUI: ctaRoot не назначен — «ТАП — СТАРТ» останется на экране (StartPanel/CtaPlate).", this);
         if (startBestValue == null) Debug.LogError("GameUI: startBestValue не назначен — число рекорда не обновится (StartPanel/StartBestValue).", this);
         if (menuUpgradeBtn == null) Debug.LogError("GameUI: menuUpgradeBtn не назначен — кнопка «ПРОКАЧКА» не откроет дерево разблокировок (StartPanel/Menu Buttons/MenuButton_Upgrade).", this);
         if (retryBtn == null) Debug.LogError("GameUI: retryBtn не назначен — кнопка «ЕЩЁ РАЗ» не перезапустит забег (DeathPanel/Btn_Retry).", this);
@@ -556,14 +558,21 @@ public class GameUI : MonoBehaviour
             if (usedToday)
             {
                 SetShieldCaption("shield_used_today");
-                if (startShieldText != null) startShieldText.color = Palette.SecondaryText;
+                SetShieldColors(Palette.Slab, Palette.SecondaryText);
             }
             else
             {
                 SetShieldCaption("shield_caption");
-                if (startShieldText != null) startShieldText.color = Palette.PickupShield;
+                SetShieldColors(Palette.PickupShield, Palette.Ink);
             }
         }
+    }
+
+    private void SetShieldColors(Color plate, Color text)
+    {
+        if (startShieldBtn.image != null) startShieldBtn.image.color = plate;
+        if (startShieldText != null) startShieldText.color = text;
+        if (startShieldCaption != null) startShieldCaption.color = text;
     }
 
     /// <summary>Клик «Стартовый щит за рекламу» (§10.1): ShowRewarded → MarkRewardedShown → следующий забег с 1 щитом.</summary>
@@ -606,8 +615,7 @@ public class GameUI : MonoBehaviour
         SetVisible(hudRoot, false);
         if (pauseBtn != null) pauseBtn.SetActive(false);
         // Элементы — в позиции покоя
-        ResetRest(startBest);
-        ResetRest(logoImage);
+        ResetRestAll();
         // Фикс плейтеста: XP/уровень пилота перечитываются при каждом показе меню
         // (после забега бар и текст показывали значения с момента Init).
         RefreshPilotBlock();
@@ -620,33 +628,20 @@ public class GameUI : MonoBehaviour
         StartCtaPulse();
     }
 
-    private void ResetRest(Object c)
-    {
-        var rt = Rt(c);
-        if (rt == null) return;
-        // Элементы стартовой группы — на rest текущего кадра (после ApplyAdaptiveStartLayout).
-        for (int i = 0; i < _restEntries.Count; i++)
-            if (_restEntries[i].rt == rt) { rt.anchoredPosition = _restEntries[i].restPos; return; }
-        // Остальные (Death-экран) позиционирует сцена — не трогаем.
-    }
-
     // ——— Адаптивный лэйаут стартового экрана (любое соотношение сторон) ———
 
     /// <summary>
-    /// Авторская раскладка (сцена/префаб) — ИСТОЧНИК ИСТИНЫ: она кэшируется один раз и
-    /// затем масштабируется ЦЕЛИКОМ одним коэффициентом k = h/1920 (референс CanvasScaler).
-    /// На 1080×1920 k = 1 → кадр пиксель-в-пиксель авторский; на 1080×2340 / 2400×1080
-    /// группа пропорционально растёт/сжимается и остаётся в кадре.
-    /// Прежние по-элементные формулы (gapTop = h*0.11, «logoH + 50f», AnchorTop/Bottom)
-    /// переставляли только лого/BEST/CTA и ломали авторские позиции: лого −178.6 → −211,
-    /// BEST 438 → 421, а карточка, ряд кнопок и щит вообще не двигались.
-    /// Панель стартового экрана растянута на кадр (якоря 0..1) — отсчёт «от кромки» верен
-    /// на любом аспекте. Вызывается при Init, перед каждым каскадом и при смене разрешения.
+    /// Авторская раскладка (префаб, 1080×1920) — источник истины. Размер панели на узких и
+    /// низких экранах держит PosterFit, поэтому размеры элементов не меняются. На высоких
+    /// экранах середина и низ меню разъезжаются пропорционально высоте; верхняя группа
+    /// (плашка, логотип, рекорд) стоит на своих отступах от верхней кромки.
+    /// Вызывается при Init, перед каждым каскадом и при смене разрешения.
     /// </summary>
     private void ApplyAdaptiveStartLayout(bool force = false)
     {
-        if (_canvasRt == null) return;
-        float h = _canvasRt.rect.height;
+        if (startPanel == null) return;
+        if (startPanel.TryGetComponent<PosterFit>(out var fit)) fit.Apply();
+        float h = ((RectTransform)startPanel.transform).rect.height;
         if (h <= 0f) return;
         if (!force && Mathf.Approximately(h, _lastLayoutH)) return;
         CaptureRestLayout();
@@ -657,14 +652,8 @@ public class GameUI : MonoBehaviour
         {
             var e = _restEntries[i];
             if (e.rt == null) continue;
-            e.restPos = new Vector2(e.basePos.x * k, e.basePos.y * k);
+            e.restPos = e.spread ? e.basePos * k : e.basePos;
             e.rt.anchoredPosition = e.restPos;
-            // Растянутая по оси нода (ряд кнопок: anchors 0..1) меряется от родителя,
-            // который уже масштабируется канвасом — её sizeDelta по этой оси не трогаем.
-            bool stretchX = !Mathf.Approximately(e.rt.anchorMin.x, e.rt.anchorMax.x);
-            bool stretchY = !Mathf.Approximately(e.rt.anchorMin.y, e.rt.anchorMax.y);
-            e.rt.sizeDelta = new Vector2(stretchX ? e.baseSize.x : e.baseSize.x * k,
-                                         stretchY ? e.baseSize.y : e.baseSize.y * k);
             _restEntries[i] = e;
         }
     }
@@ -674,19 +663,20 @@ public class GameUI : MonoBehaviour
     {
         if (_restCaptured) return;
         _restCaptured = true;
-        AddRest(Rt(logoImage));
-        AddRest(Rt(startBest));
-        AddRest(Rt(startBestValue));
-        AddRest(Rt(levelCard));
-        AddRest(menuButtonsRow);
-        AddRest(Rt(startShieldBtn));
-        AddRest(Rt(ctaText));
+        AddRest(startBand, false);
+        AddRest(Rt(logoImage), false);
+        AddRest(Rt(startBest), false);
+        AddRest(Rt(startBestValue), false);
+        AddRest(Rt(levelCard), true);
+        AddRest(menuButtonsRow, true);
+        AddRest(Rt(startShieldBtn), true);
+        AddRest(ctaRoot, true);
     }
 
-    private void AddRest(RectTransform rt)
+    private void AddRest(RectTransform rt, bool spread)
     {
         if (rt == null) return;
-        _restEntries.Add(new RestEntry { rt = rt, basePos = rt.anchoredPosition, baseSize = rt.sizeDelta });
+        _restEntries.Add(new RestEntry { rt = rt, basePos = rt.anchoredPosition, spread = spread });
     }
 
     /// <summary>Снимок авторской раскладки для тестов/отладки: «имя = pos|size».</summary>
@@ -697,8 +687,7 @@ public class GameUI : MonoBehaviour
         {
             var e = _restEntries[i];
             if (e.rt == null) continue;
-            sb.Append(e.rt.name).Append(" base=").Append(e.basePos).Append(" size=").Append(e.baseSize)
-              .Append(" rest=").Append(e.restPos).Append(" now=").Append(e.rt.anchoredPosition).Append(" | ");
+            sb.Append(e.rt.name).Append(" base=").Append(e.basePos).Append(" rest=").Append(e.restPos).Append(" now=").Append(e.rt.anchoredPosition).Append(" | ");
         }
         return sb.ToString();
     }
@@ -762,9 +751,10 @@ public class GameUI : MonoBehaviour
         }
         SetVisible(hudRoot, false);
         // CTA: чистый fade-out 0.25 s EaseInQuick, 0 мс (без слайда — решение владельца)
-        if (ctaText != null)
-            _transitions.Add(StartCoroutine(UiAnim.Fade(Cg(ctaText), Cg(ctaText).alpha, 0f, 0.25f, UiAnim.EaseInQuick, 0f, deactivateWhenHidden: true)));
+        if (ctaRoot != null)
+            _transitions.Add(StartCoroutine(UiAnim.Fade(Cg(ctaRoot), Cg(ctaRoot).alpha, 0f, 0.25f, UiAnim.EaseInQuick, 0f, deactivateWhenHidden: true)));
         // Логотип ASTRO DRIFT: улетает вверх за экран, 0.30 s, 0 мс
+        SlideOut(startBand, ExitUpTitle, 0.30f, 0f);
         SlideOut(logoImage, ExitUpTitle, 0.30f, 0f);
         // Рекорд: подпись и число — вместе, 0.30 s, 70 мс
         SlideOut(startBest, ExitUpBest, 0.30f, 0.07f);
@@ -836,10 +826,7 @@ public class GameUI : MonoBehaviour
         bool adReady = AdsFlow.Instance != null && AdsFlow.Instance.IsRewardedReady;
         bool offerVisible = adReady && !_continueUsedThisRun;
 
-        // §1: «одно золото в кадре». NEW BEST нет → золото получает CTA Continue;
-        // есть → CTA белый (золотым становится число рекорда DeathBest).
-        if (continueText != null)
-            continueText.color = newBest ? Color.white : Palette.UiAccent;
+        // Плашка Continue всегда золотая с чёрным текстом; число рекорда золотеет при новом рекорде.
         if (deathBest != null)
             deathBest.color = newBest ? Palette.Gold : Palette.ScoreText;
 
@@ -1063,6 +1050,7 @@ public class GameUI : MonoBehaviour
         _lastBestShown = -1; // §8: ноды меню были неактивны — число рекорда пишем заново
         ResetRestAll(); // страховка от прерванных на середине уходов (StopTransitions)
 
+        SlideInEl(startBand, SlideTitle, 0.35f, 0.15f);
         SlideInEl(Rt(logoImage), SlideTitle, 0.35f, 0.15f);
         SlideInEl(Rt(startBest), SlideBest, 0.35f, 0.22f);
         SlideInEl(Rt(startBestValue), SlideBest, 0.35f, 0.22f);
@@ -1071,7 +1059,7 @@ public class GameUI : MonoBehaviour
         // Так он приходит ровно с той стороны, куда ушёл, и садится точно на rest.
         SlideInEl(menuButtonsRow, ExitDownRow, 0.35f, 0.29f);
         if (IsShieldVisible) SlideInEl(Rt(startShieldBtn), SlideButton, 0.35f, 0.36f);
-        SlideInEl(Rt(ctaText), SlideCta, 0.35f, 0.36f);
+        SlideInEl(ctaRoot, SlideCta, 0.35f, 0.36f);
         StartCtaPulse();
 
         // §8: анимация мета-прогрессии — только если в забеге реально был грант XP.
@@ -1198,7 +1186,7 @@ public class GameUI : MonoBehaviour
         _menuProgressAnim = null;
     }
 
-    // ——— Пульс CTA (§3): alpha текста 1→0.72→1, период 1.8 s, синхронно с линией ———
+    // ——— Пульс CTA (§3): alpha текста 1→0.9→1, период 1.8 s, синхронно с линией ———
 
     private void StartCtaPulse()
     {
@@ -1213,7 +1201,7 @@ public class GameUI : MonoBehaviour
         if (ctaText != null) ctaText.alpha = 1f;
     }
 
-    // Пульс прозрачности текста CTA (§3): 100% → 72% → 100%, период 1.8 s.
+    // Пульс прозрачности текста CTA (§3): 100% → 90% → 100%, период 1.8 s: на золотой плашке более слабый текст выглядел бы выключенным.
     // Линия-индикатор удалена (решение владельца ux4-6) — текст остался единственным якорем.
     private IEnumerator CtaPulseRoutine()
     {
@@ -1222,8 +1210,8 @@ public class GameUI : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Repeat(t / UiAnim.CtaPulsePeriod, 1f);
-            // Текст: 100% → 72% → 100% за период (масштаб НЕ трогаем — §3.3)
-            ctaText.alpha = 1f - 0.28f * (1f - Mathf.Cos(k * 2f * Mathf.PI)) * 0.5f;
+            // Текст: 100% → 90% → 100% за период (масштаб НЕ трогаем — §3.3)
+            ctaText.alpha = 1f - 0.1f * (1f - Mathf.Cos(k * 2f * Mathf.PI)) * 0.5f;
             yield return null;
         }
     }
@@ -1236,7 +1224,7 @@ public class GameUI : MonoBehaviour
         int score = _score.Score;
         if (scoreHudPanel != null)
         {
-            scoreHudPanel.SetScore(Format(score).Replace(',', ' '));
+            scoreHudPanel.SetScore(Format(score));
             bool visible = _screen == Screen.Hud || _screen == Screen.Pause;
             scoreHudPanel.SetVisible(visible);
             scoreHudPanel.SetCombo(_score.Multiplier, _score.ComboWindowRemaining01);
@@ -1465,5 +1453,5 @@ public class GameUI : MonoBehaviour
         GameManager.Instance.GoHome();
     }
 
-    private static string Format(int v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Format(int v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
 }

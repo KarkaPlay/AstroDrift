@@ -1,14 +1,14 @@
 using UnityEngine;
 
-/// <summary>Fits the score HUD to the safe-area width and uses compact orientation heights.</summary>
+/// <summary>Fits the score HUD to the safe-area width and shrinks it as a whole in landscape.</summary>
 [ExecuteAlways]
 public sealed class HudResponsiveLayout : MonoBehaviour
 {
-    [SerializeField, Min(1f)] private float maxWidth = 960f;
-    [SerializeField, Min(1f)] private float portraitHeight = 170f;
-    [SerializeField, Min(1f)] private float landscapeHeight = 128f;
-    [SerializeField, Min(0f)] private float sideMargin = 18f;
-    [SerializeField, Min(0f)] private float topOffset = 20f;
+    [Tooltip("Предел ширины на горизонтальном экране")]
+    [SerializeField, Min(1f)] private float maxWidth = 1200f;
+    [SerializeField, Min(1f)] private float height = 200f;
+    [Tooltip("Масштаб панели на широком экране: она уже и закрывает меньше поля")]
+    [SerializeField, Range(0.3f, 1f)] private float landscapeScale = 0.65f;
 
     private RectTransform _rect;
     private RectTransform _parent;
@@ -49,15 +49,16 @@ public sealed class HudResponsiveLayout : MonoBehaviour
     {
         Cache();
         if (_rect == null || _parent == null) return;
-        float available = Mathf.Max(1f, _parent.rect.width - sideMargin * 2f);
-        float width = Mathf.Min(maxWidth, available);
         bool landscape = _parent.rect.width > _parent.rect.height;
-        float height = landscape ? landscapeHeight : portraitHeight;
+        float scale = landscape ? landscapeScale : 1f;
+        // Вертикальный экран любой ширины панель закрывает целиком: обрезанные края видны на планшете.
+        float width = Mathf.Max(1f, _parent.rect.width / scale);
+        if (landscape) width = Mathf.Min(maxWidth, width);
         _rect.anchorMin = new Vector2(0.5f, 1f);
         _rect.anchorMax = new Vector2(0.5f, 1f);
         _rect.pivot = new Vector2(0.5f, 1f);
-        if (_rect.anchoredPosition != new Vector2(0f, -topOffset))
-            _rect.anchoredPosition = new Vector2(0f, -topOffset);
+        if (_rect.anchoredPosition != Vector2.zero) _rect.anchoredPosition = Vector2.zero;
+        if (!Mathf.Approximately(_rect.localScale.x, scale)) _rect.localScale = new Vector3(scale, scale, 1f);
         if (_rect.sizeDelta != new Vector2(width, height))
             _rect.sizeDelta = new Vector2(width, height);
         _lastScreenSize = new Vector2Int(Screen.width, Screen.height);

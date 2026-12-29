@@ -7,6 +7,8 @@ public class UpgradeResponsiveLayout : MonoBehaviour
 {
     [SerializeField] private RectTransform frame;
     [SerializeField] private RectTransform header;
+    [Tooltip("Цветная плашка под заголовком: во всю ширину экрана, с заходом под вырез")]
+    [SerializeField] private RectTransform band;
     [SerializeField] private RectTransform summary;
     [SerializeField] private RectTransform rewards;
     [SerializeField] private ScrollRect scroll;
@@ -75,11 +77,19 @@ public class UpgradeResponsiveLayout : MonoBehaviour
             frame.sizeDelta = new Vector2(width, height);
             float compact = Mathf.InverseLerp(1080f, 1920f, height);
             float margin = Mathf.Clamp(width * 0.074f, 28f, 80f);
-            float top = Mathf.Lerp(24f, 50f, compact);
-            float headerHeight = Mathf.Max(Mathf.Lerp(68f, 82f, compact),
-                Measure(header.GetComponent<TextMeshProUGUI>(), width - 2f * margin));
+            float top = Mathf.Lerp(16f, 70f, compact);
+            float headerHeight = Mathf.Lerp(110f, 170f, compact); // размер шрифта подбирает Auto Size
             Top(header, margin, margin, top, headerHeight);
-            top += headerHeight + Mathf.Lerp(12f, 26f, compact);
+            // Нижний край плашки скошен: слева он ниже, поэтому запас считаем от левого края.
+            top += headerHeight + Mathf.Lerp(50f, 130f, compact);
+            if (band != null)
+            {
+                band.anchorMin = new Vector2(0f, 1f); band.anchorMax = Vector2.one; band.pivot = new Vector2(0.5f, 1f);
+                float bandBottom = area.yMax - top * scale;
+                band.offsetMin = new Vector2(0f, bandBottom - root.rect.yMax);
+                band.offsetMax = Vector2.zero;
+            }
+            top += Mathf.Lerp(16f, 36f, compact);
             float summaryWidth = width - margin * 2f;
             float inner = summaryWidth - 60f;
             float y = 20f;
@@ -110,10 +120,10 @@ public class UpgradeResponsiveLayout : MonoBehaviour
             Top(rewards, margin, margin, top, 38f);
             top += 46f;
             float bottom = Mathf.Lerp(24f, 52f, compact);
-            float buttonHeight = Mathf.Lerp(76f, 92f, compact);
-            back.anchorMin = Vector2.zero; back.anchorMax = new Vector2(1f, 0f);
+            float buttonHeight = Mathf.Lerp(90f, 130f, compact);
+            back.anchorMin = back.anchorMax = Vector2.zero;
             back.offsetMin = new Vector2(margin, bottom);
-            back.offsetMax = new Vector2(-margin, bottom + buttonHeight);
+            back.offsetMax = new Vector2(margin + 420f, bottom + buttonHeight);
             var scrollRt = (RectTransform)scroll.transform;
             scrollRt.anchorMin = Vector2.zero; scrollRt.anchorMax = Vector2.one;
             scrollRt.offsetMin = new Vector2(margin, bottom + buttonHeight + Mathf.Lerp(20f, 40f, compact));
