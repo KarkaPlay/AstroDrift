@@ -25,6 +25,7 @@ MonoBehaviour:
   m_HasScriptingDefines: 1
   m_ScriptingDefines:
   - STORE_ITCH
+  - EmptyWebGLPlatform_yg
   m_PlayerSettingsYaml:
     m_Settings:
     - line: '| PlayerSettings:'

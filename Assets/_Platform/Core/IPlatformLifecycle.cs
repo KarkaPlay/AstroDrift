@@ -5,6 +5,10 @@
 /// </summary>
 public interface IPlatformLifecycle
 {
+    /// <summary>Площадка просит поставить забег на паузу (Яндекс: событие game_api_pause).
+    /// Снимает паузу всегда игрок.</summary>
+    event System.Action PauseRequested;
+
     void GameReady();
     void GameplayStart();
     void GameplayStop();
