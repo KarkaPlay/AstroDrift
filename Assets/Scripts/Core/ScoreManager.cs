@@ -148,7 +148,8 @@ public class ScoreManager : MonoBehaviour
         _comboTimer = PerkManager.Instance != null ? PerkManager.Instance.ComboWindow : config.comboWindow;
         OnScoreChanged?.Invoke(Score, Multiplier);
         CheckOverdrive();
-        PerkManager.Instance?.CheckThreshold(Score);
+        // Порог модуля проверяет только GameManager.Update в состоянии Playing: пуля, добившая
+        // астероид уже после гибели, открывала выбор поверх экрана смерти и снимала фриз.
 
         // Проверка рекорда
         if (Score > Best)

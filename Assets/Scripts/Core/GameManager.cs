@@ -285,7 +285,7 @@ public class GameManager : MonoBehaviour
             ship.SetInvulnerable(1.0f); // короткая неуязвимость, чтобы не съело два объекта разом
             // Потеря щита обязана читаться: без неё спасение выглядит как баг столкновений.
             _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
-            SpawnRunText(1.5f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
+            SpawnRunText(2.1f, "shield_down", "SHIELD DOWN", Palette.PickupShield, 3.8f);
             AudioManager.Instance?.PlayBigExplosion();
             return;
         }
@@ -678,7 +678,7 @@ public class GameManager : MonoBehaviour
     private void OnNearMiss(Vector3 pos)
     {
         _particles.Burst(pos, Palette.PickupShield, 6, 1.5f, 3f, 0.35f, 0.08f, 0.16f);
-        SpawnRunText(1.5f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
+        SpawnRunText(1.6f, "near_miss", "CLOSE CALL! +" + _config.nearMissScore,
             Palette.PickupShield, 3.4f, _config.nearMissScore.ToString());
         AudioManager.Instance?.PlayNearMiss();
     }
@@ -690,7 +690,7 @@ public class GameManager : MonoBehaviour
         Vector3 pos = _ship.transform.position;
         _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
         _particles.Burst(pos, Palette.Gold, 14, 3f, 5.5f, 0.6f, 0.12f, 0.25f);
-        SpawnRunText(2.3f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
+        SpawnRunText(2.7f, "overdrive", "OVERDRIVE!", Palette.Gold, 5f);
         AudioManager.Instance?.PlayPerkLevelUp();
     }
 
