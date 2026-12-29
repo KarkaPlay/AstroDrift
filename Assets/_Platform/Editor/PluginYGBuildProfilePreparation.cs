@@ -16,6 +16,10 @@ using YG.Insides;
 [InitializeOnLoad]
 public static class PluginYGBuildProfilePreparation
 {
+    /// <summary>Имя приложения на устройстве: ровно как на странице RuStore (п. 6.4 её правил).
+    /// Название для Яндекс Игр задано в WebGLTemplates/YandexGames/index.html.</summary>
+    public const string ProductName = "Astro Drift: Космический шутер";
+
     // Свои define у каждой платформы — в профиле; в глобальных PlayerSettings их быть не должно.
     private static readonly string[] PlatformDefines =
     {
@@ -130,6 +134,10 @@ public static class PluginYGBuildProfilePreparation
         EditorUtility.SetDirty(info); // плагин меняет InfoYG в памяти, не помечая ассет: на диске остались бы настройки прошлой платформы
         foreach (string define in PlatformDefines)
             DefineSymbols.RemoveDefine(define);
+        // При смене профиля Unity может записать поверх git старую копию PlayerSettings с прежним именем.
+        // В памяти имя при этом верное, поэтому меняем его дважды: иначе Unity не увидит изменения и не сохранит файл.
+        PlayerSettings.productName = ProductName + " ";
+        PlayerSettings.productName = ProductName;
         InfoYG.SetPlatform(platform.nameFull); // asmdef-ы, отключающие SDK остальных платформ
         DefineSymbols.ModulesDefineSymbols();
         AssetDatabase.SaveAssets();

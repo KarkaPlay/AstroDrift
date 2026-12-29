@@ -26,7 +26,7 @@ namespace RuStore.Editor
         private const string StoreDefine = "STORE_RUSTORE";
         private const string PlatformDefine = "YandexMobileAdsPlatform_yg";
         private const string ExpectedPlatform = "YandexMobileAds";
-        private const string StoreName = "Astro Drift: Космический шутер"; // ровно как на странице RuStore
+        private const string StoreName = PluginYGBuildProfilePreparation.ProductName;
         private static readonly string[] RequiredPluginDefines =
         {
             "RewardedAdv_yg", "InterstitialAdv_yg", "BannerAdv_yg"
