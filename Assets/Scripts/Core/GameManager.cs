@@ -41,6 +41,10 @@ public class GameManager : MonoBehaviour
     private Vector3 _lastDeathPos;   // место смерти (continue: чистка зоны + возврат корабля, GDD §10.3.2)
     private float _continueResumedAt = -1f; // _elapsed в момент continue (метрики §8)
     private bool _continueSurvivedLogged;
+    private enum DeathStage { None, Slowmo, Frozen }
+    private const float DeathPanelDelay = 0.15f; // пауза «картины смерти» между заморозкой и панелью
+    private DeathStage _deathStage;
+    private float _deathStartedAt;
     private bool? _bannerVisible;   // запрошенная видимость баннера (null = к платформе ещё не обращались)
 
     public static GameManager Instance { get; private set; }
@@ -327,12 +331,34 @@ public class GameManager : MonoBehaviour
         _ui.HudOut();
 
         Time.timeScale = _config.deathSlowmoScale;
-        StartCoroutine(DeathSequence());
+        _deathStartedAt = Time.unscaledTime;
+        _deathStage = DeathStage.Slowmo;
     }
 
-    private IEnumerator DeathSequence()
+    /// <summary>
+    /// Смерть по шагам: slow-mo → заморозка → панель. Ведёт Update, а не корутина:
+    /// корутина, запущенная из физического колбэка OnShipHit, после timeScale = 0 иногда
+    /// не просыпалась, и экран смерти не появлялся.
+    /// </summary>
+    private void TickDeath()
     {
-        yield return new WaitForSecondsRealtime(_config.deathSlowmoDuration);
+        float t = Time.unscaledTime - _deathStartedAt;
+        if (_deathStage == DeathStage.Slowmo && t >= _config.deathSlowmoDuration)
+        {
+            _deathStage = DeathStage.Frozen;
+            FreezeDeathScene();
+        }
+        else if (_deathStage == DeathStage.Frozen && t >= _config.deathSlowmoDuration + DeathPanelDelay)
+        {
+            _deathStage = DeathStage.None;
+            // §4.2: панель появляется каскадом (Score 0 мс → Best 70 мс → предложение/Домой 140/210 мс)
+            _ui.PlayDeathIn(_score.Score, _score.Best, _score.NewBest);
+            // (PlayDeath — в OnShipHit: звук смерти должен звучать с взрывом, не с панелью)
+        }
+    }
+
+    private void FreezeDeathScene()
+    {
         // Continue v2 (GDD_DeathScreen_Continue §10.3.1): мир НЕ размораживается —
         // остаётся заморожен (timeScale = 0), пока State == Dead: «картина смерти»
         // живёт для continue, игрок сидит на экране сколько угодно.
@@ -341,10 +367,6 @@ public class GameManager : MonoBehaviour
         // Страховка от спавнеров на unscaled-времени: спавн угроз на Death-экране погашен
         _asteroidSpawner.SetSafeZone(float.MaxValue);
         _missileSpawner.SetSafeZone(float.MaxValue);
-        yield return new WaitForSecondsRealtime(0.15f);
-        // §4.2: панель появляется каскадом (Score 0 мс → Best 70 мс → предложение/Домой 140/210 мс)
-        _ui.PlayDeathIn(_score.Score, _score.Best, _score.NewBest);
-        // (PlayDeath перенесён в OnShipHit: звук смерти должен звучать с взрывом, не с панелью)
     }
 
     /// <summary>
@@ -557,6 +579,12 @@ public class GameManager : MonoBehaviour
             // Старт с клавиатуры/пульта ТВ (десктоп/консоль/ТВ): та же точка входа
             // BeginRun, что и тап по CTA — гейт State == Ready внутри защищает от дублей.
             if (StartKeyPressed()) BeginRun();
+            return;
+        }
+
+        if (State == GameState.Dead)
+        {
+            TickDeath();
             return;
         }
 
