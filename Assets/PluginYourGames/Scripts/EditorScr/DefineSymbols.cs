@@ -166,12 +166,12 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                string definesText = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
+                NamedBuildTarget namedBuildTarget = NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup);
+                List<string> defines = GetDefines(namedBuildTarget);
 
-                if (currentPlatform != string.Empty && !definesText.Contains(currentPlatform))
-                    definesText += ";" + currentPlatform;
+                if (currentPlatform != string.Empty && !defines.Contains(currentPlatform))
+                    defines.Add(currentPlatform);
 
-                List<string> defines = definesText.Split(";").ToList();
                 string[] platforms = Directory.GetDirectories(InfoYG.PATCH_PC_PLATFORMS);
 
                 if (defines == null || defines.Count == 0)
@@ -204,8 +204,7 @@ namespace YG.EditorScr
                     }
                 }
 
-                definesText = string.Join(";", defines);
-                PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup), definesText);
+                SetDefines(namedBuildTarget, defines);
             }
 
             if (!string.IsNullOrEmpty(currentPlatform))
@@ -273,8 +272,7 @@ namespace YG.EditorScr
                         if (buildTargetGroup == BuildTargetGroup.Unknown)
                             continue;
 
-                        string definesText = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
-                        List<string> defines = definesText.Split(";").ToList();
+                        List<string> defines = GetDefines(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
 
                         if (!defines.Contains(modules[i] + "_yg"))
                         {
@@ -372,7 +370,7 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
+                List<string> defines = GetDefines(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
 
                 if (!string.IsNullOrEmpty(define) && defines.Contains(define))
                     return true;
@@ -391,16 +389,13 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
+                NamedBuildTarget namedBuildTarget = NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup);
+                List<string> defines = GetDefines(namedBuildTarget);
 
                 if (!defines.Contains(define))
                 {
-                    if (!string.IsNullOrEmpty(defines))
-                        defines += ";";
-
-                    defines += define;
-
-                    PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup), defines);
+                    defines.Add(define);
+                    SetDefines(namedBuildTarget, defines);
                 }
             }
         }
@@ -415,25 +410,32 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
+                NamedBuildTarget namedBuildTarget = NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup);
+                List<string> defines = GetDefines(namedBuildTarget);
 
-                if (defines.Contains(define))
-                {
-                    string[] defineArray = defines.Split(';');
-
-                    List<string> updatedDefines = new List<string>();
-                    foreach (string d in defineArray)
-                    {
-                        if (d != define)
-                        {
-                            updatedDefines.Add(d);
-                        }
-                    }
-
-                    string newDefines = string.Join(";", updatedDefines);
-                    PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup), newDefines);
-                }
+                if (defines.RemoveAll(d => d == define) > 0)
+                    SetDefines(namedBuildTarget, defines);
             }
+        }
+
+        // AstroDrift: символы сравниваются целиком (подстрока «MY_YG» совпадала бы и с «MY_YG2»),
+        // а запись идёт только при реальном изменении: иначе каждое событие projectChanged
+        // помечало PlayerSettings и запускало лишнюю перекомпиляцию. Сохранять при обновлении PluginYG.
+        private static List<string> GetDefines(NamedBuildTarget target)
+        {
+            return PlayerSettings.GetScriptingDefineSymbols(target)
+                .Split(';')
+                .Select(d => d.Trim())
+                .Where(d => d.Length > 0)
+                .ToList();
+        }
+
+        private static void SetDefines(NamedBuildTarget target, List<string> defines)
+        {
+            string text = string.Join(";", defines);
+
+            if (text != PlayerSettings.GetScriptingDefineSymbols(target))
+                PlayerSettings.SetScriptingDefineSymbols(target, text);
         }
 
         public static void RemoveAllPluginDefines()

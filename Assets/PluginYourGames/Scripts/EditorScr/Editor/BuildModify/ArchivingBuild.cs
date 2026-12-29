@@ -10,7 +10,7 @@ namespace YG.EditorScr.BuildModify
         public static void Archiving(string pathToBuiltProject)
         {
 #if PLATFORM_WEBGL
-            var archiveFileName = $"{pathToBuiltProject}_{PlatformSettings.currentPlatformBaseName}_Build({BuildLog.GetBuildNumber() + 1})";
+            var archiveFileName = $"{pathToBuiltProject}_{ArchivePlatformName()}_Build({BuildLog.GetBuildNumber() + 1})";
 
             if (File.Exists($"{archiveFileName}.zip"))
             {
@@ -28,6 +28,18 @@ namespace YG.EditorScr.BuildModify
                 false
             );
 #endif
+        }
+
+        // AstroDrift: имя площадки берётся из активного Build Profile, иначе itch-сборка
+        // попадала бы в архив с именем YandexGames. Сохранять при обновлении PluginYG.
+        private static string ArchivePlatformName()
+        {
+            var profile = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
+
+            if (profile == null)
+                return PlatformSettings.currentPlatformBaseName;
+
+            return profile.name == "ItchIO" ? "Itch" : profile.name;
         }
     }
 }
