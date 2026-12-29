@@ -166,10 +166,7 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                NamedBuildTarget namedBuildTarget = NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup);
-                string originalDefinesText = PlayerSettings.GetScriptingDefineSymbols(namedBuildTarget);
-
-                string definesText = originalDefinesText;
+                string definesText = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
 
                 if (currentPlatform != string.Empty && !definesText.Contains(currentPlatform))
                     definesText += ";" + currentPlatform;
@@ -207,16 +204,8 @@ namespace YG.EditorScr
                     }
                 }
 
-                // Нормализация: trim + удаление пустых элементов, join ';'.
-                // Сравнение с исходной строкой: SetScriptingDefineSymbols вызывается ТОЛЬКО при реальном изменении.
-                // Это устраняет «Player settings modified» → Requested script compilation → domain reload в стабильном состоянии
-                // и гасит возможную петлю projectChanged → Set → projectChanged (второй write становится no-op).
-                definesText = NormalizeDefinesText(string.Join(";", defines));
-
-                if (definesText != originalDefinesText)
-                {
-                    PlayerSettings.SetScriptingDefineSymbols(namedBuildTarget, definesText);
-                }
+                definesText = string.Join(";", defines);
+                PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup), definesText);
             }
 
             if (!string.IsNullOrEmpty(currentPlatform))
@@ -426,41 +415,25 @@ namespace YG.EditorScr
                 if (buildTargetGroup == BuildTargetGroup.Unknown)
                     continue;
 
-                NamedBuildTarget namedBuildTarget = NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup);
-                string defines = PlayerSettings.GetScriptingDefineSymbols(namedBuildTarget);
+                string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup));
 
-                // Contains — substring-проверка: «MY_YG» совпадает и с «MY_YG2».
-                // Пишем только когда define присутствует как отдельный элемент списка.
-                List<string> defineList = defines.Split(';').ToList();
-
-                if (defineList.Contains(define))
+                if (defines.Contains(define))
                 {
-                    defineList.Remove(define);
+                    string[] defineArray = defines.Split(';');
 
-                    string newDefines = NormalizeDefinesText(string.Join(";", defineList));
+                    List<string> updatedDefines = new List<string>();
+                    foreach (string d in defineArray)
+                    {
+                        if (d != define)
+                        {
+                            updatedDefines.Add(d);
+                        }
+                    }
 
-                    if (newDefines != defines)
-                        PlayerSettings.SetScriptingDefineSymbols(namedBuildTarget, newDefines);
+                    string newDefines = string.Join(";", updatedDefines);
+                    PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.FromBuildTargetGroup(buildTargetGroup), newDefines);
                 }
             }
-        }
-
-        /// <summary>
-        /// Нормализация строки defines: split ';', trim элементов, удаление пустых, join ';'.
-        /// Позволяет корректно сравнить «до/после» и избежать холостых записей SetScriptingDefineSymbols,
-        /// каждая из которых помечает PlayerSettings dirty и вызывает домен-релоад.
-        /// </summary>
-        public static string NormalizeDefinesText(string definesText)
-        {
-            if (string.IsNullOrEmpty(definesText))
-                return string.Empty;
-
-            IEnumerable<string> cleaned = definesText
-                .Split(';')
-                .Select(d => d.Trim())
-                .Where(d => !string.IsNullOrEmpty(d));
-
-            return string.Join(";", cleaned);
         }
 
         public static void RemoveAllPluginDefines()
