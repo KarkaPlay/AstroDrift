@@ -465,10 +465,10 @@ public class PerkChoiceUI : MonoBehaviour
 
         Hide();
         PerkManager.Instance?.Choose(def);
-        FloatingTextPool.Instance?.Spawn(ShipController.Instance != null
-                ? ShipController.Instance.transform.position + Vector3.up * 1.2f
-                : Vector3.zero,
-            PerkTitle(def), Palette.PerkRare, 4.2f, 1.0f);
+        // Едет вместе с кораблём: иначе он сразу накрывает название модуля.
+        Transform ship = ShipController.Instance != null ? ShipController.Instance.transform : null;
+        FloatingTextPool.Instance?.Spawn(ship != null ? ship.position + Vector3.up * 2.2f : Vector3.zero,
+            PerkTitle(def), Palette.PerkRare, 4.2f, 1.0f, ship);
         AudioManager.Instance?.PlayPerkLevelUp();
     }
 
