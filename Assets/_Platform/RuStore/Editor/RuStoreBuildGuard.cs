@@ -86,7 +86,35 @@ namespace RuStore.Editor
                     "(includePlatforms: XboxOne). Выбери платформу YandexMobileAds в InfoYG, чтобы плагин снял asmdef.");
             }
 
+            // В Development Build реклама всегда тестовая (RuStoreInstaller), блоки не важны.
+            if ((report.summary.options & BuildOptions.Development) == 0)
+                RequireRealAdUnits();
+
             Debug.Log("[RuStoreBuildGuard] RuStore-сборка: платформа InfoYG YandexMobileAds, defines на месте.");
+        }
+
+        /// <summary>
+        /// Release без настоящих блоков РСЯ не приносит дохода и ничем себя не выдаёт: однажды
+        /// (v1.10) номера исчезли из настроек вместе с включённым тестовым режимом.
+        /// </summary>
+        private static void RequireRealAdUnits()
+        {
+            var settings = new SerializedObject(YG.InfoYG.Inst());
+            const string where = "Assets/PluginYourGames/Resources/SettingsYG2.asset → common";
+
+            var testing = settings.FindProperty("common.yandexMobAdsTestingMode");
+            if (testing == null || testing.boolValue)
+                throw new BuildFailedException(
+                    "[RuStoreBuildGuard] В release-сборке включён тестовый режим рекламы Яндекса.\n" +
+                    $"Выключи yandexMobAdsTestingMode: {where}.");
+
+            foreach (string field in new[] { "yandexMobInterAdID", "yandexMobRewardAdID", "yandexMobBannerAdID" })
+            {
+                var id = settings.FindProperty("common." + field);
+                if (id == null || !id.stringValue.StartsWith("R-M-"))
+                    throw new BuildFailedException(
+                        $"[RuStoreBuildGuard] Не задан рекламный блок {field} (нужен номер вида R-M-…): {where}.");
+            }
         }
 
         /// <summary>

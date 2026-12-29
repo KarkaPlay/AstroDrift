@@ -1,5 +1,6 @@
 #if STORE_RUSTORE
 using UnityEngine;
+using YG;
 
 /// <summary>
 /// Регистрация платформенных сервисов RuStore (Yandex Mobile Ads + AppMetrica).
@@ -16,5 +17,20 @@ public static class RuStoreInstaller
         PlatformServices.Register(go.AddComponent<YandexMobileAdsService>());
         PlatformServices.Register(new AppMetricaAnalyticsService());
     }
+
+#if !UNITY_EDITOR
+    /// <summary>
+    /// Development Build (Patch And Run на своём телефоне) всегда показывает тестовую рекламу:
+    /// клики по своим настоящим блокам РСЯ считает накруткой. Раньше BeforeSceneLoad, где плагин
+    /// начинает загрузку рекламы. В редакторе не вызываем: InfoYG там — сам ассет настроек.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+    private static void UseDemoAdsInDevelopmentBuild()
+    {
+        if (!Debug.isDebugBuild) return;
+        YG2.infoYG.common.yandexMobAdsTestingMode = true;
+        Debug.Log("[RuStoreInstaller] Development Build: реклама Яндекса в тестовом режиме.");
+    }
+#endif
 }
 #endif

@@ -98,11 +98,11 @@ MonoBehaviour:
     pixelRatioValue: 1.3
     developerBuild: 0
   common:
-    yandexMobAdsTestingMode: 1
+    yandexMobAdsTestingMode: 0
     yandexMobAutoLoadAds: 1
-    yandexMobInterAdID: 
-    yandexMobRewardAdID: 
-    yandexMobBannerAdID: 
+    yandexMobInterAdID: R-M-19858053-2
+    yandexMobRewardAdID: R-M-19858053-3
+    yandexMobBannerAdID: R-M-19858053-1
     yandexMobAppOpenAdEnable: 0
     yandexMobAppOpenAdID: 
   platformInfo:
