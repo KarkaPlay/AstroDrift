@@ -58,7 +58,6 @@ public static class AstroDriftLocalizationSetup
         ("retry", "ЕЩЁ РАЗ", "PLAY AGAIN"),
         ("near_miss", "ВПРИТИРКУ! +{0}", "CLOSE CALL! +{0}"),
         ("overdrive", "ФОРСАЖ!", "OVERDRIVE!"),
-        ("shield_down", "ЩИТ СБИТ", "SHIELD DOWN"),
         ("hint_hold_left", "ДЕРЖИ СЛЕВА", "HOLD LEFT"),
         ("hint_hold_right", "ДЕРЖИ СПРАВА", "HOLD RIGHT"),
         ("hint_key_left", "A ИЛИ СТРЕЛКА", "A OR ARROW"),

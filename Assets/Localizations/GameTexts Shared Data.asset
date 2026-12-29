@@ -455,10 +455,6 @@ MonoBehaviour:
     m_Key: overdrive
     m_Metadata:
       m_Items: []
-  - m_Id: 9871734915194884
-    m_Key: shield_down
-    m_Metadata:
-      m_Items: []
   - m_Id: 9871734915194885
     m_Key: hint_hold_left
     m_Metadata:

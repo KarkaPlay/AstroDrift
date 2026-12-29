@@ -38,6 +38,10 @@ public class ShipController : MonoBehaviour
     private readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
     private readonly List<Color> _trailStart = new List<Color>();
     private readonly List<Color> _trailEnd = new List<Color>();
+    private readonly List<float> _trailWidth = new List<float>();
+    private const float TintedTrailWidth = 1.5f; // во сколько раз след шире при полной окраске
+    private Color _trailTint = Color.white;
+    private float _trailTintAmount;
     private MaterialPropertyBlock _mpb;
     private Color _visualBaseColor = Color.white;
     private bool _visualCaptured;
@@ -90,6 +94,7 @@ public class ShipController : MonoBehaviour
             _trails.Add(trail);
             _trailStart.Add(trail.startColor);
             _trailEnd.Add(trail.endColor);
+            _trailWidth.Add(trail.widthMultiplier);
         }
         CaptureVisualBaseColor();
     }
@@ -161,10 +166,35 @@ public class ShipController : MonoBehaviour
         {
             var trail = _trails[i];
             if (trail == null) continue;
-            trail.startColor = WithAlpha(_trailStart[i], _menuAlpha);
-            trail.endColor = WithAlpha(_trailEnd[i], _menuAlpha);
+            ApplyTrailLook(i);
             trail.emitting = emitting;
         }
+    }
+
+    /// <summary>Временная окраска следа (форсаж): amount 0 — авторский цвет и ширина, 1 — tint.</summary>
+    public void SetTrailTint(Color tint, float amount)
+    {
+        amount = Mathf.Clamp01(amount);
+        if (Mathf.Approximately(amount, _trailTintAmount) && tint == _trailTint) return;
+        _trailTint = tint;
+        _trailTintAmount = amount;
+        for (int i = 0; i < _trails.Count; i++)
+            if (_trails[i] != null) ApplyTrailLook(i);
+    }
+
+    private void ApplyTrailLook(int i)
+    {
+        _trails[i].startColor = WithAlpha(TintRgb(_trailStart[i]), _menuAlpha);
+        _trails[i].endColor = WithAlpha(TintRgb(_trailEnd[i]), _menuAlpha);
+        _trails[i].widthMultiplier = _trailWidth[i] * Mathf.Lerp(1f, TintedTrailWidth, _trailTintAmount);
+    }
+
+    /// <summary>Подмешать окраску, сохранив авторскую альфу (хвост следа обязан уходить в ноль).</summary>
+    private Color TintRgb(Color c)
+    {
+        Color t = Color.Lerp(c, _trailTint, _trailTintAmount);
+        t.a = c.a;
+        return t;
     }
 
     /// <summary>Авторский цвет визуала: MPB (если он уже ставился) → материал → белый.

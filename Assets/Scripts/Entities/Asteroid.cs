@@ -174,7 +174,7 @@ public class Asteroid : Poolable
         if (!_shipNear) return;
         _shipNear = false;
         _nearMissUsed = true;
-        GameEvents.RaiseNearMiss(shipPos);
+        GameEvents.RaiseNearMiss(_collider.ClosestPoint(shipPos));
     }
 
     private void Update()

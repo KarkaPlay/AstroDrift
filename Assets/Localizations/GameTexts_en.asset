@@ -458,10 +458,6 @@ MonoBehaviour:
     m_Localized: "OVERDRIVE!"
     m_Metadata:
       m_Items: []
-  - m_Id: 9871734915194884
-    m_Localized: "SHIELD DOWN"
-    m_Metadata:
-      m_Items: []
   - m_Id: 9871734915194885
     m_Localized: "HOLD LEFT"
     m_Metadata:

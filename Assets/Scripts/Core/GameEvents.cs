@@ -14,7 +14,7 @@ public static class GameEvents
     public static System.Action<Vector3> MissileTimeout;     // самоуничтожение по тайм-ауту
     public static System.Action<Vector3> Combo;              // ракета + астероид
 
-    public static System.Action<Vector3> NearMiss;           // корабль прошёл вплотную к астероиду (v1.11)
+    public static System.Action<Vector3> NearMiss;           // корабль прошёл вплотную к астероиду (v1.11); точка — ближайший край астероида
     public static System.Action Overdrive;                   // серия достигла порога форсажа (v1.11)
 
     public static void RaiseNearMiss(Vector3 p) => NearMiss?.Invoke(p);

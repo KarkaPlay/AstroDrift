@@ -10,7 +10,6 @@ public class FloatingTextPool : MonoBehaviour
 {
     public static FloatingTextPool Instance { get; private set; }
 
-    [SerializeField] private TMP_FontAsset font;
     [SerializeField] private int prewarm = 8;
 
     private void Awake()
@@ -45,6 +44,7 @@ public class FloatingTextPool : MonoBehaviour
     {
         TextMeshPro tmp = _free.Count > 0 ? _free.Pop() : Create();
         tmp.gameObject.SetActive(true);
+        ApplyUiFont(tmp);
         tmp.text = text;
         tmp.color = color;
         tmp.fontSize = fontSize;
@@ -59,12 +59,21 @@ public class FloatingTextPool : MonoBehaviour
         var go = new GameObject("FloatingText");
         go.transform.SetParent(transform);
         var tmp = go.AddComponent<TextMeshPro>();
-        tmp.font = font;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.fontSize = 3.2f;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.sortingOrder = 20;
         return tmp;
+    }
+
+    /// <summary>Шрифт заголовков интерфейса под текущий язык: иначе TMP берёт LiberationSans.</summary>
+    private static void ApplyUiFont(TextMeshPro tmp)
+    {
+        var locale = LanguageService.CurrentLocale;
+        TMP_FontAsset uiFont = Typography.Config != null
+            ? Typography.Config.ResolveFont(TypographyStyles.LevelUpTitle, locale != null ? locale.Identifier.Code : null)
+            : null;
+        if (uiFont != null && tmp.font != uiFont) tmp.font = uiFont;
     }
 
     private System.Collections.IEnumerator Animate(TextMeshPro tmp, float life, Transform follow)
