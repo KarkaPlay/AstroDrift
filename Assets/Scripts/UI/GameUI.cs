@@ -102,6 +102,7 @@ public class GameUI : MonoBehaviour
     private Coroutine _offerTimer;         // таймер предложения (§10.2.3)
     private bool _offerActive;             // предложение видно и таймер идёт (OfferRunning)
     private bool _offerPausedByFocus;      // приложение ушло в фон при OfferRunning (§9)
+    private bool _leavingDeath;            // уход с Death-экрана начат: второй тап не должен обогнать рекламу
     private float _offerRemaining;         // остаток таймера для продолжения после фокуса
     private float _offerFullDuration;
     // §8: XP, полученный за последний забег (флаг для анимации возврата в меню). 0 = анимации нет.
@@ -279,15 +280,18 @@ public class GameUI : MonoBehaviour
     /// не обходила показ и не делала его чаще.</summary>
     private void RetryWithInterstitial()
     {
+        if (_leavingDeath) return;
         Analytics.Log("retry_tapped", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
         LeaveDeathScreen(() => GameManager.Instance.Retry());
     }
 
     private void LeaveDeathScreen(System.Action next)
     {
-        if (GameManager.Instance == null || GameManager.Instance.State != GameState.Dead) return;
+        if (_leavingDeath || GameManager.Instance == null || GameManager.Instance.State != GameState.Dead) return;
+        _leavingDeath = true; // сбрасывает PlayDeathIn следующей смерти
         bool offerWasAlive = _offerActive;
         StopOfferTimer();
+        _offerActive = false; // «Продолжить» под рекламой тоже не срабатывает
         var ads = AdsFlow.Instance;
         if (ads != null && ads.TryShowInterstitial())
         {
@@ -809,6 +813,7 @@ public class GameUI : MonoBehaviour
         StopTransitions();
         StopOfferTimer();
         _offerActive = false;
+        _leavingDeath = false;
         _continueDeclinedLogged = false; // новая смерть — правило §2.5 начинается заново
 
         // §8: панель могла быть погашена предыдущим уходом (PlayDeathOut/PlayContinueOut/
