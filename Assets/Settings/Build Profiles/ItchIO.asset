@@ -40,7 +40,8 @@ MonoBehaviour:
     - line: '|   useOnDemandResources: 0'
     - line: '|   accelerometerFrequency: 60'
     - line: '|   companyName: Tomas Games'
-    - line: '|   productName: "Astro Drift: \u041A\u043E\u0441\u043C\u0438\u0447\u0435\u0441\u043A\u0438\u0439 \u0448\u0443\u0442\u0435\u0440"'
+    - line: '|   productName: "Astro Drift: \u041A\u043E\u0441\u043C\u0438\u0447\u0435\u0441\u043A\u0438\u0439'
+    - line: '|     \u0448\u0443\u0442\u0435\u0440"'
     - line: '|   defaultCursor: {instanceID: 0}'
     - line: '|   cursorHotspot: {x: 0, y: 0}'
     - line: '|   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b:
