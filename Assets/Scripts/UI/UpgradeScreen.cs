@@ -189,14 +189,14 @@ public class UpgradeScreen : MonoBehaviour
 
         if (opening)
         {
-            CollectMenuLayers();
+            CollectMenuLayers(refresh: !interrupted);
             CapturePanelLayers();
             PreparePanelForOpening(!interrupted);
             PrepareMenuForOpening();
         }
         else
         {
-            CollectMenuLayers();
+            CollectMenuLayers(refresh: false);
             CapturePanelLayers();
             for (int i = 0; i < _panelLayers.Count; i++)
             {
@@ -454,9 +454,13 @@ public class UpgradeScreen : MonoBehaviour
     }
 
     /// <summary>Слои меню: ВСЕ активные дети StartPanel — в отличие от настроек, логотип не исключается.</summary>
-    private void CollectMenuLayers()
+    /// <summary>Слои меню собираются на КАЖДОМ открытии: часть элементов (стартовый щит) включается
+    /// по ходу сессии, и список с первого открытия оставлял их поверх экрана. Если прошлый переход
+    /// прерван, меню не в покое — тогда берём прежний список.</summary>
+    private void CollectMenuLayers(bool refresh)
     {
-        if (_menuLayers.Count > 0) return;
+        if (!refresh && _menuLayers.Count > 0) return;
+        _menuLayers.Clear();
         if (_menuAnimRoot == null) return;
         for (int i = 0; i < _menuAnimRoot.childCount; i++)
         {
