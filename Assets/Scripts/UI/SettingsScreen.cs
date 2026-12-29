@@ -38,6 +38,8 @@ public class SettingsScreen : MonoBehaviour
     [SerializeField] private Button resetBtn;
     [SerializeField] private TMPro.TextMeshProUGUI resetLabel; // нода с LSE ключа settings_reset_progress
     [SerializeField] private ResetConfirmation resetConfirmation;
+    [Tooltip("Строка «Политика конфиденциальности». Видна только в сборке RuStore.")]
+    [SerializeField] private Button privacyBtn;
 
     [Header("Каскад")]
     [Tooltip("Иконка настроек — первый слой каскада (SlideFade).")]
@@ -98,6 +100,14 @@ public class SettingsScreen : MonoBehaviour
 
     private const string MenuSceneName = "Menu";
     private const string ResetKey = "settings_reset_progress";
+    private const string PrivacyPolicyUrl = "https://github.com/KarkaPlay/AstroDrift/blob/main/PRIVACY.md";
+
+    // Политика написана для сборки RuStore; на других площадках строка скрыта.
+#if STORE_RUSTORE
+    private const bool ShowPrivacyLink = true;
+#else
+    private const bool ShowPrivacyLink = false;
+#endif
 
     private static readonly Vector2 SlideDown = new Vector2(0f, -60f);
     private const float Dur = 0.30f;
@@ -151,12 +161,14 @@ public class SettingsScreen : MonoBehaviour
         if (transform.parent != null && transform.parent.gameObject.name != "StartPanel")
             menuRoot = FindMenuRoot();
         _menuAnimRoot = menuRoot != null ? menuRoot.transform : null;
+        if (privacyBtn != null) privacyBtn.gameObject.SetActive(ShowPrivacyLink);
     }
 
     private void OnEnable()
     {
         if (backBtn != null) { backBtn.onClick.RemoveListener(Close); backBtn.onClick.AddListener(Close); }
         if (resetBtn != null) { resetBtn.onClick.RemoveListener(OnResetTapped); resetBtn.onClick.AddListener(OnResetTapped); }
+        if (privacyBtn != null) { privacyBtn.onClick.RemoveListener(OpenPrivacyPolicy); privacyBtn.onClick.AddListener(OpenPrivacyPolicy); }
 
         // dynamic-подписка: префаб сохраняет persistent-listener только у своих нод,
         // а Slider.onValueChanged в YAML префаба неудобен — вешаем в рантайме.
@@ -170,6 +182,7 @@ public class SettingsScreen : MonoBehaviour
     {
         if (backBtn != null) backBtn.onClick.RemoveListener(Close);
         if (resetBtn != null) resetBtn.onClick.RemoveListener(OnResetTapped);
+        if (privacyBtn != null) privacyBtn.onClick.RemoveListener(OpenPrivacyPolicy);
         if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(OnSfxChanged);
         if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(OnMusicChanged);
         SubscribeLocale(false);
@@ -558,6 +571,8 @@ public class SettingsScreen : MonoBehaviour
         if (resetConfirmation != null) resetConfirmation.Show();
         else Debug.LogError("SettingsScreen: ResetConfirmation reference is missing.", this);
     }
+
+    private static void OpenPrivacyPolicy() => Application.OpenURL(PrivacyPolicyUrl);
 
     private void RefreshResetLabel() => ApplyResetLabelKey(ResetKey);
 

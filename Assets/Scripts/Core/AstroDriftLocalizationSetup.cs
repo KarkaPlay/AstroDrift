@@ -129,6 +129,7 @@ public static class AstroDriftLocalizationSetup
         // Второй тап по красной кнопке (двухшаговое подтверждение в SettingsScreen)
         ("settings_reset_confirm", "ТОЧНО СБРОСИТЬ?", "TAP AGAIN TO RESET"),
         ("settings_back", "НАЗАД", "BACK"),
+        ("settings_privacy", "Политика конфиденциальности", "Privacy policy"),
 
         // Нереализованные в Волне 1 награды дерева (§5bis.2) — для списка уровней 0–20
         ("unlock_Skin_Ship_Diamond", "Скин корабля «Ромб»", "Ship skin: Diamond"),
