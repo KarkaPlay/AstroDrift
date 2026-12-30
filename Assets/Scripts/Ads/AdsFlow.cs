@@ -35,9 +35,9 @@ public class AdsFlow : MonoBehaviour
     /// </summary>
     public bool IsRewardedReady => PlatformServices.Ads.IsRewardedReady;
 
-    /// <summary>На itch.io рекламы нет и награда выдаётся сразу (ItchAdsService) —
-    /// подписи кнопок не должны обещать ролик.</summary>
-#if STORE_ITCH
+    /// <summary>На площадке без рекламы (itch.io или define STORE_NO_ADS в профиле) награда
+    /// выдаётся сразу (NoAdsService) — подписи и значки кнопок не должны обещать ролик.</summary>
+#if STORE_ITCH || STORE_NO_ADS
     public static readonly bool RewardIsFree = true;
 #else
     public static readonly bool RewardIsFree = false;

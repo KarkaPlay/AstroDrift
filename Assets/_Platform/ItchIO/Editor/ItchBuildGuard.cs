@@ -75,7 +75,7 @@ namespace ItchIO.Editor
                     "[ItchBuildGuard] itch-сборка без платформенного слоя itch.io.\n" +
                     $"В активных defines нет '{StoreDefine}': профиль Assets/Settings/Build Profiles/ItchIO.asset " +
                     "не применяет свои m_ScriptingDefines (нужно m_HasScriptingDefines: 1).\n" +
-                    "Без него ItchInstaller / ItchAdsService / ItchAnalyticsService выпадают из компиляции, " +
+                    "Без него ItchInstaller / NoAdsService / ItchAnalyticsService выпадают из компиляции, " +
                     "а PlatformServices.Ads молча падает в NullAdsService — заглушку редактора с ФЕЙК-наградой " +
                     "после 2 секунд. На itch игрок получал бы награду за просмотр несуществующей рекламы.");
             }

@@ -846,7 +846,11 @@ public class GameUI : MonoBehaviour
         deathSkull.gameObject.SetActive(true);
         if (offerVisible)
         {
-            if (AdsFlow.RewardIsFree) SetLocalized(continueText, "continue_cta_free");
+            if (AdsFlow.RewardIsFree)
+            {
+                SetLocalized(continueText, "continue_cta_free");
+                HideContinueAdIcon();
+            }
             // §2: гасится/показывается весь блок ОДНИМ CanvasGroup корня Btn_Continue
             PrepareForShow(continueBtn);
             if (continueBtn != null) continueBtn.interactable = true;
@@ -900,6 +904,17 @@ public class GameUI : MonoBehaviour
         _deathContinueAvailable = false;
         StopTransitions();
         _transitions.Add(StartCoroutine(FadeOut(deathPanel, 0.25f, 0f)));
+    }
+
+    /// <summary>Без рекламы значок плёнки не нужен: прячем его и сдвигаем подписи на его место.</summary>
+    private void HideContinueAdIcon()
+    {
+        var icon = continueBtn != null ? continueBtn.transform.Find("Icon") as RectTransform : null;
+        if (icon == null || !icon.gameObject.activeSelf) return;
+        icon.gameObject.SetActive(false);
+        float left = icon.anchoredPosition.x; // у значка и подписей якорь слева, у значка pivot тоже слева
+        foreach (var text in new[] { continueText, continueCaption })
+            if (text != null) text.rectTransform.offsetMin = new Vector2(left, text.rectTransform.offsetMin.y);
     }
 
     /// <summary>Флаги для GameManager: continue на этой смерти доступен / уже использован в забеге.</summary>

@@ -15,7 +15,7 @@ public static class ItchInstaller
     private static void Install()
     {
         PlatformServices.Register((IAnalyticsService)new ItchAnalyticsService());
-        PlatformServices.Register((IAdsService)new ItchAdsService());
+        PlatformServices.Register((IAdsService)new NoAdsService());
         Debug.Log("[Platform] itch.io ready. Analytics: Yandex Metrika (YG2 Metrica module). Ads: disabled.");
     }
 }
