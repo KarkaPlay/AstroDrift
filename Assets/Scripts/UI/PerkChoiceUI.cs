@@ -35,7 +35,7 @@ public class PerkChoiceUI : MonoBehaviour
     private bool _rerollCardsSettled;
 
     private const float CardW = 960f, CardH = 250f, CardGap = 30f;
-    private const string CaptionAdKey = "reroll_caption";
+    private static string CaptionAdKey => AdsFlow.RewardIsFree ? "reroll_caption_no_ad" : "reroll_caption";
     private const string CaptionFreeKey = "reroll_caption_free";
 
     private void Awake()

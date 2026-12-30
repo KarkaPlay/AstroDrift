@@ -16,23 +16,27 @@ using UnityEngine.Localization.Tables;
 ///       UI построится в дефолтной локали и будет видимая вспышка языка;
 ///  C3 — watchdog 5 с: init не завершился → дефолт + StartupApplied, старт не висит.
 ///
-/// Фолбэк unsupported/tr/zh/pt/пусто → ru — решение продукта D1 (§6.3), осознанное
+/// Фолбэк unsupported/tr/zh/pt/пусто → ru (на itch.io → en) — решение продукта D1 (§6.3), осознанное
 /// отклонение от поведения удалённого моста. При добавлении локали
 /// (например tr) правится одна строка таблицы Map, не логика.
 /// </summary>
 public static class LanguageService
 {
     private const float WatchdogSeconds = 5f;
+#if STORE_ITCH
+    private const string DefaultCode = "en"; // страница и аудитория itch.io англоязычные
+#else
     private const string DefaultCode = "ru"; // D1: первичная аудитория
+#endif
 
     /// <summary>Код языка платформы → доступная локаль проекта. Одна строка на язык.</summary>
     private static readonly (string code, string locale)[] Map =
     {
         ("ru", "ru"),
         ("en", "en"),
-        ("tr", "ru"), // D1: локали tr нет — фолбэк, триггер пересмотра — добавление tr
-        ("zh", "ru"), // D1: zh-Hans/zh-Hant → база zh → нет локали → ru
-        ("pt", "ru"), // D1: pt-BR → база pt → нет локали → ru
+        ("tr", DefaultCode), // D1: локали tr нет — фолбэк, триггер пересмотра — добавление tr
+        ("zh", DefaultCode), // D1: zh-Hans/zh-Hant → база zh → нет локали → фолбэк
+        ("pt", DefaultCode), // D1: pt-BR → база pt → нет локали → фолбэк
     };
 
     private static bool _started;

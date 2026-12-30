@@ -478,6 +478,18 @@ MonoBehaviour:
     m_Localized: Privacy policy
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636308481
+    m_Localized: CONTINUE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308482
+    m_Localized: ONE MORE THIS RUN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308483
+    m_Localized: "FREE \xB7 1/DAY"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
