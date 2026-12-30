@@ -20,12 +20,6 @@ public static class PluginYGBuildProfilePreparation
     /// Название для Яндекс Игр задано в WebGLTemplates/YandexGames/index.html.</summary>
     public const string ProductName = "Astro Drift: Космический шутер";
 
-    // Свои define у каждой платформы — в профиле; в глобальных PlayerSettings их быть не должно.
-    private static readonly string[] PlatformDefines =
-    {
-        "YandexGamesPlatform_yg", "YandexMobileAdsPlatform_yg", "EmptyWebGLPlatform_yg"
-    };
-
     // Профиль, для которого подготовка уже запускалась. SessionState переживает перезагрузку скриптов.
     private const string AttemptKey = "AstroDrift.PreparedBuildProfile";
     private const double IdleSeconds = 3d; // даём Unity закончить собственную перекомпиляцию
@@ -52,7 +46,7 @@ public static class PluginYGBuildProfilePreparation
         _idleSince = now;
 
         BuildProfile profile = BuildProfile.GetActiveBuildProfile();
-        string path = profile != null ? PlatformAssetPath(profile.name) : null;
+        string path = StorePlatform.PluginAssetPath(profile);
         if (path == null) return;
 
         string attempted = SessionState.GetString(AttemptKey, "");
@@ -70,24 +64,29 @@ public static class PluginYGBuildProfilePreparation
         PrepareActiveProfile();
     }
 
+    /// <summary>Профиль активен, PluginYG переключён на него и подготовка закончена.
+    /// Ошибки компиляции проверяет вызывающий.</summary>
+    public static bool IsReady(string profileName)
+    {
+        BuildProfile profile = BuildProfile.GetActiveBuildProfile();
+        string path = StorePlatform.PluginAssetPath(profile);
+        return path != null && profile.name == profileName &&
+               SessionState.GetString(AttemptKey, "").Length == 0 && IsPrepared(path);
+    }
+
+    /// <summary>Разрешает ещё одну автоматическую подготовку, если прошлая не удалась.</summary>
+    public static void AllowRetry() => SessionState.EraseString(AttemptKey);
+
     private static bool IsPrepared(string platformAssetPath)
     {
         // Не InfoYG.Inst(): пока ассет не импортирован, он создал бы новый с диалогом.
         var info = AssetDatabase.LoadAssetAtPath<InfoYG>("Assets/PluginYourGames/Resources/SettingsYG2.asset");
         if (info == null || AssetDatabase.GetAssetPath(info.Basic.platform) != platformAssetPath) return false;
 
-        foreach (string define in PlatformDefines)
+        foreach (string define in StorePlatform.PluginDefines())
             if (DefineSymbols.CheckDefine(define)) return false;
         return true;
     }
-
-    private static string PlatformAssetPath(string profileName) => profileName switch
-    {
-        "YandexGames" => "Assets/PluginYourGames/Platforms/YandexGames/YandexGames.asset",
-        "RuStore" => "Assets/PluginYourGames/Platforms/YandexMobileAds/YandexMobileAds.asset",
-        "ItchIO" => "Assets/PluginYourGames/Platforms/EmptyWebGL/EmptyWebGL.asset",
-        _ => null,
-    };
 
     [MenuItem("Tools/AstroDrift/Platform/Prepare Active Build Profile")]
     public static void PrepareActiveProfile()
@@ -99,10 +98,10 @@ public static class PluginYGBuildProfilePreparation
             return;
         }
 
-        string platformAssetPath = PlatformAssetPath(profile.name);
+        string platformAssetPath = StorePlatform.PluginAssetPath(profile);
         if (platformAssetPath == null)
         {
-            Debug.LogError($"[AstroDrift] Нет PluginYG platform mapping для профиля '{profile.name}'.");
+            Debug.LogError($"[AstroDrift] В профиле '{profile.name}' нет define установленной платформы PluginYG (вида YandexGamesPlatform_yg).");
             return;
         }
 
@@ -121,7 +120,7 @@ public static class PluginYGBuildProfilePreparation
         PlatformSettings.SelectPlatform();
         FieldInfo giveReward = info.platformInfo.GetType().GetField("giveReward");
         if (giveReward != null)
-            giveReward.SetValue(info.platformInfo, profile.name == "ItchIO");
+            giveReward.SetValue(info.platformInfo, !StorePlatform.HasAdsIn(profile));
         else if (profile.name == "ItchIO")
         {
             Debug.LogError("[AstroDrift] EmptyWebGL option giveReward отсутствует; безопасная itch-награда не настроена.");
@@ -132,13 +131,13 @@ public static class PluginYGBuildProfilePreparation
 
         platform.ApplyProjectSettings();
         EditorUtility.SetDirty(info); // плагин меняет InfoYG в памяти, не помечая ассет: на диске остались бы настройки прошлой платформы
-        foreach (string define in PlatformDefines)
+        foreach (string define in StorePlatform.PluginDefines())
             DefineSymbols.RemoveDefine(define);
         // При смене профиля Unity может записать поверх git старую копию PlayerSettings с прежним именем.
         // В памяти имя при этом верное, поэтому меняем его дважды: иначе Unity не увидит изменения и не сохранит файл.
         PlayerSettings.productName = ProductName + " ";
         PlayerSettings.productName = ProductName;
-        InfoYG.SetPlatform(platform.nameFull); // asmdef-ы, отключающие SDK остальных платформ
+        InfoYG.SetPlatform(platform.nameFull.Replace("Integration", "")); // asmdef-ы, отключающие SDK остальных платформ
         DefineSymbols.ModulesDefineSymbols();
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
