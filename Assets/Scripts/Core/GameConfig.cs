@@ -135,6 +135,16 @@ public class GameConfig : ScriptableObject
     [FormerlySerializedAs("rewardedQuietSeconds")]
     public float adsQuietSeconds = 60f;
 
+    [Header("Окно оценки (ReviewFlow)")]
+    [Tooltip("Сколько забегов игрок должен закончить, прежде чем игра попросит оценку")]
+    public int reviewMinFinishedRuns = 3;
+    [Tooltip("Забег удачный, если это новый рекорд или он длился не меньше стольких секунд")]
+    public float reviewGoodRunSeconds = 30f;
+    [Tooltip("Не просить снова раньше, чем через столько дней")]
+    public float reviewRepeatDays = 30f;
+    [Tooltip("Сколько раз всего можно попросить одного игрока")]
+    public int reviewMaxAsks = 3;
+
     [Header("Screen shake (GDD §8 / DevTask шаг 10)")]
     public ShakePreset shakeHit = new ShakePreset(0.03f, 0.05f);       // попадание по астероиду
     public ShakePreset shakeAsteroidBreak = new ShakePreset(0.06f, 0.1f);

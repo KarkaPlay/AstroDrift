@@ -11,6 +11,8 @@ dependencies {
     implementation 'com.yandex.android:mobileads:8.3.0' // Packages/com.yandex.mobileads/Assets/YandexMobileAds/Editor/YandexMobileadsDependencies.xml:14
     // implementation 'io.appmetrica.analytics:analytics:8.0.0' // Packages/com.yandex.mobileads/Assets/YandexMobileAds/Editor/YandexMobileadsDependencies.xml:24
     implementation 'io.appmetrica.analytics:analytics:8.4.1' // Packages/io.appmetrica.analytics/Editor/AppMetricaDependencies.xml:4
+    implementation 'ru.rustore.sdk:core:10.6.0' // Packages/ru.rustore.core/Editor/CoreClientDependencies.xml:7
+    implementation 'ru.rustore.sdk:review:11.0.0' // Packages/ru.rustore.review/Editor/ReviewDependencies.xml:7
 // Android Resolver Dependencies End
 **DEPS**}
 

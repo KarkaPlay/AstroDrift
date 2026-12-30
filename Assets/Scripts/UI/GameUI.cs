@@ -103,6 +103,7 @@ public class GameUI : MonoBehaviour
     private Coroutine _offerTimer;         // таймер предложения (§10.2.3)
     private bool _offerActive;             // предложение видно и таймер идёт (OfferRunning)
     private bool _offerPausedByFocus;      // приложение ушло в фон при OfferRunning (§9)
+    private const float ReviewUnlockSeconds = 3f;
     private bool _leavingDeath;            // уход с Death-экрана начат: второй тап не должен обогнать рекламу
     private float _offerRemaining;         // остаток таймера для продолжения после фокуса
     private float _offerFullDuration;
@@ -296,6 +297,8 @@ public class GameUI : MonoBehaviour
         bool offerWasAlive = _offerActive;
         StopOfferTimer();
         _offerActive = false; // «Продолжить» под рекламой тоже не срабатывает
+        if (TryShowReview(offerWasAlive, next)) return;
+
         var ads = AdsFlow.Instance;
         if (ads != null && ads.TryShowInterstitial())
         {
@@ -305,24 +308,54 @@ public class GameUI : MonoBehaviour
                 if (done) return;
                 done = true;
                 ads.InterstitialClosed -= OnClosed;
-                if (offerWasAlive)
-                {
-                    _continueDeclinedLogged = true; // ТЗ §2.5: блокируем дубль в exit_to_home
-                    Analytics.Log("continue_declined", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
-                }
-                next();
+                FinishLeavingDeath(offerWasAlive, next);
             }
             ads.InterstitialClosed += OnClosed;
         }
         else
         {
-            if (offerWasAlive)
-            {
-                _continueDeclinedLogged = true; // ТЗ §2.5: блокируем дубль в exit_to_home
-                Analytics.Log("continue_declined", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
-            }
-            next();
+            FinishLeavingDeath(offerWasAlive, next);
         }
+    }
+
+    /// <summary>Окно оценки занимает место рекламы: две вещи подряд между забегами не показываем.</summary>
+    private bool TryShowReview(bool offerWasAlive, System.Action next)
+    {
+        bool waiting = true;
+        Coroutine unlock = null;
+        void OnClosed()
+        {
+            if (!waiting) return;
+            waiting = false;
+            if (unlock != null) StopCoroutine(unlock);
+            FinishLeavingDeath(offerWasAlive, next);
+        }
+
+        if (!ReviewFlow.TryShow(GameManager.Instance.Config, OnClosed)) return false;
+        if (waiting) unlock = StartCoroutine(UnlockIfReviewSilent());
+        return true;
+
+        // Площадка может промолчать. Сами не уходим: под открытым окном начался бы забег. Возвращаем
+        // кнопки экрана смерти: если окно открыто, оно их закрывает, а если нет, игрок нажмёт ещё раз.
+        IEnumerator UnlockIfReviewSilent()
+        {
+            yield return new WaitForSecondsRealtime(ReviewUnlockSeconds);
+            if (!waiting) yield break;
+            unlock = null;
+            _leavingDeath = false;
+            while (waiting && !_leavingDeath && GameManager.Instance.State == GameState.Dead) yield return null;
+            waiting = false; // игрок ушёл сам: поздний ответ окна уже ничего не делает
+        }
+    }
+
+    private void FinishLeavingDeath(bool offerWasAlive, System.Action next)
+    {
+        if (offerWasAlive)
+        {
+            _continueDeclinedLogged = true; // ТЗ §2.5: блокируем дубль в exit_to_home
+            Analytics.Log("continue_declined", new Dictionary<string, object> { { "score", _score != null ? _score.Score : 0 } });
+        }
+        next();
     }
 
     // ——— Continue: тап по предложению (§10.2.4) ———

@@ -5,6 +5,8 @@
     <package>com.yandex.android:mobileads:8.3.0</package>
     <package>io.appmetrica.analytics:analytics:8.0.0</package>
     <package>io.appmetrica.analytics:analytics:8.4.1</package>
+    <package>ru.rustore.sdk:core:10.6.0</package>
+    <package>ru.rustore.sdk:review:11.0.0</package>
   </packages>
   <files />
   <settings>

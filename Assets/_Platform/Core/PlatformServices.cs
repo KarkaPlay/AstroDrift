@@ -19,14 +19,17 @@ public static class PlatformServices
     private static IAnalyticsService _analytics;
     private static ISaveService _save;
     private static IPlatformLifecycle _lifecycle;
+    private static IReviewService _review;
 
     public static IAdsService Ads => _ads ??= NullAdsService.Create();
     public static IAnalyticsService Analytics => _analytics ??= new NullAnalyticsService();
     public static ISaveService Save => _save ??= new PlayerPrefsSaveService();
     public static IPlatformLifecycle Lifecycle => _lifecycle ??= new NullPlatformLifecycle();
+    public static IReviewService Review => _review ??= new NullReviewService();
 
     public static void Register(IAdsService service) => _ads = service;
     public static void Register(IAnalyticsService service) => _analytics = service;
     public static void Register(ISaveService service) => _save = service;
     public static void Register(IPlatformLifecycle service) => _lifecycle = service;
+    public static void Register(IReviewService service) => _review = service;
 }

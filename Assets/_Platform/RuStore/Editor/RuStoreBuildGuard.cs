@@ -29,7 +29,7 @@ namespace RuStore.Editor
         private const string StoreName = PluginYGBuildProfilePreparation.ProductName;
         private static readonly string[] RequiredPluginDefines =
         {
-            "RewardedAdv_yg", "InterstitialAdv_yg", "BannerAdv_yg"
+            "RewardedAdv_yg", "InterstitialAdv_yg", "BannerAdv_yg", "Review_yg"
         };
 
         public int callbackOrder => -999;

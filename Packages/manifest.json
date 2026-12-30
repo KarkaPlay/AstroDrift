@@ -14,6 +14,7 @@
     "com.unity.ugui": "2.0.0",
     "com.yandex.mobileads": "8.3.0",
     "io.appmetrica.analytics": "6.10.0",
+    "ru.rustore.review": "11.0.0",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.ai": "1.0.0",
@@ -57,6 +58,13 @@
         "com.yandex",
         "com.google",
         "io.appmetrica.analytics"
+      ]
+    },
+    {
+      "name": "RuStore Nexus",
+      "url": "https://nexus-external.rustore.ru/repository/npm-unity-rustore-exposed",
+      "scopes": [
+        "ru.rustore"
       ]
     }
   ]
