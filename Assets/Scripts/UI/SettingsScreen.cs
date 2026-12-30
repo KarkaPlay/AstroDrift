@@ -162,6 +162,9 @@ public class SettingsScreen : MonoBehaviour
             menuRoot = FindMenuRoot();
         _menuAnimRoot = menuRoot != null ? menuRoot.transform : null;
         if (privacyBtn != null) privacyBtn.gameObject.SetActive(ShowPrivacyLink);
+#if STORE_RUSTORE
+        ReviewDiagnostics.AttachTo(cascadeTitle, resetLabel != null ? resetLabel.font : null);
+#endif
     }
 
     private void OnEnable()

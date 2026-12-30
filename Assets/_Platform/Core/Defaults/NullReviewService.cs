@@ -5,5 +5,7 @@ public sealed class NullReviewService : IReviewService
 {
     public bool CanShow => false;
     public void Prepare() { }
-    public void Show(Action onClosed) => onClosed?.Invoke();
+    public void Show(Action<bool> onClosed) => onClosed?.Invoke(false);
+    public bool IsWaiting => false;
+    public string Status => "на этой площадке окна оценки нет";
 }

@@ -297,8 +297,11 @@ public class GameUI : MonoBehaviour
         bool offerWasAlive = _offerActive;
         StopOfferTimer();
         _offerActive = false; // «Продолжить» под рекламой тоже не срабатывает
-        if (TryShowReview(offerWasAlive, next)) return;
+        if (!TryShowReview(offerWasAlive, next)) LeaveThroughAd(offerWasAlive, next);
+    }
 
+    private void LeaveThroughAd(bool offerWasAlive, System.Action next)
+    {
         var ads = AdsFlow.Instance;
         if (ads != null && ads.TryShowInterstitial())
         {
@@ -323,15 +326,17 @@ public class GameUI : MonoBehaviour
     {
         bool waiting = true;
         Coroutine unlock = null;
-        void OnClosed()
+        void OnReviewClosed(bool shown)
         {
             if (!waiting) return;
             waiting = false;
             if (unlock != null) StopCoroutine(unlock);
-            FinishLeavingDeath(offerWasAlive, next);
+            _leavingDeath = true;
+            if (shown) FinishLeavingDeath(offerWasAlive, next);
+            else LeaveThroughAd(offerWasAlive, next); // окна не было, всё идёт как обычно
         }
 
-        if (!ReviewFlow.TryShow(GameManager.Instance.Config, OnClosed)) return false;
+        if (!ReviewFlow.TryShow(GameManager.Instance.Config, OnReviewClosed)) return false;
         if (waiting) unlock = StartCoroutine(UnlockIfReviewSilent());
         return true;
 

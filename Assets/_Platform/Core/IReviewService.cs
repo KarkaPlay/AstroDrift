@@ -12,8 +12,14 @@ public interface IReviewService
     void Prepare();
 
     /// <summary>
-    /// Открыть окно. onClosed — не больше одного раза, когда площадка сообщит о закрытии или ошибке.
-    /// Может не прийти совсем (Яндекс Игры молчат, если передумали показывать окно).
+    /// Открыть окно. onClosed — не больше одного раза: true — окно было показано и закрыто,
+    /// false — площадка его не открыла. Может не прийти совсем (Яндекс Игры молчат, если передумали).
     /// </summary>
-    void Show(Action onClosed);
+    void Show(Action<bool> onClosed);
+
+    /// <summary>Prepare вызван, а ответа ещё нет.</summary>
+    bool IsWaiting { get; }
+
+    /// <summary>Последний ответ площадки словами, для экрана ReviewDiagnostics.</summary>
+    string Status { get; }
 }

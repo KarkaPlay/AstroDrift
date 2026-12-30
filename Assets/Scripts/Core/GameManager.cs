@@ -222,6 +222,7 @@ public class GameManager : MonoBehaviour
         _continueSurvivedLogged = false;
 
         // ТЗ §2.2/§3: воронка сессии + профиль (счётчик забегов с начала установки)
+        ReviewFlow.OnRunStarted(_config);
         int runsTotal = PlayerPrefs.GetInt("analytics_runs_total", 0) + 1;
         Analytics.Log("run_started", new Dictionary<string, object>
         {

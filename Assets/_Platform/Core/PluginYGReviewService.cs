@@ -23,20 +23,40 @@ public sealed class PluginYGReviewService : IReviewService
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install() => PlatformServices.Register((IReviewService)new PluginYGReviewService());
 
+    /// <summary>Почему площадка не открыла окно. Пишет реализация площадки; null — отказа не было.</summary>
+    public static string Refusal;
+    private static bool _asked;
+
     private Action<bool> _onSent;
+
+    public bool IsWaiting => _asked && Refusal == null && !CanShow;
+
+    public string Status =>
+        Refusal != null ? "отказ: " + Refusal
+        : !YG2.isSDKEnabled ? "PluginYG ещё не запустился"
+        : CanShow ? "окно готово к показу"
+        : IsWaiting ? "ответа пока нет"
+        : "ещё не спрашивали";
 
     public bool CanShow => YG2.isSDKEnabled && YG2.reviewCanShow;
 
-    public void Prepare() => YG2.iPlatform.LoadReview();
-
-    public void Show(Action onClosed)
+    public void Prepare()
     {
+        Refusal = null;
+        _asked = true;
+        YG2.iPlatform.LoadReview();
+    }
+
+    public void Show(Action<bool> onClosed)
+    {
+        Refusal = null;
+        _asked = false;
         if (_onSent != null) YG2.onReviewSent -= _onSent; // прошлый показ так и не ответил
         _onSent = _ =>
         {
             YG2.onReviewSent -= _onSent;
             _onSent = null;
-            onClosed?.Invoke();
+            onClosed?.Invoke(Refusal == null);
         };
         YG2.onReviewSent += _onSent;
         YG2.reviewCanShow = false; // одно разрешение — один показ
