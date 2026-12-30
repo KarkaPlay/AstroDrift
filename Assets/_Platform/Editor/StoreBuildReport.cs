@@ -92,8 +92,11 @@ public static class StoreBuildReport
         Add((report.summary.options & BuildOptions.Development) == 0,
             "Тип", "Release", "Development: для магазина не подходит");
         if (platform.IsApk)
-            Add(true, "Версия", $"{PlayerSettings.bundleVersion}, код {PlayerSettings.Android.bundleVersionCode} " +
-                                "(в магазине должен быть меньше)", "");
+        {
+            int code = PlayerSettings.Android.bundleVersionCode, uploaded = StoreVersion.LastUpload.code;
+            Add(code > uploaded, "Версия", $"{PlayerSettings.bundleVersion}, номер сборки {code}",
+                $"{PlayerSettings.bundleVersion}, номер сборки {code}. В RuStore уже загружен {uploaded}, для новой загрузки нужен {uploaded + 1}", true);
+        }
         else
             Add(true, "Версия", PlayerSettings.bundleVersion, "");
 

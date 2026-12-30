@@ -32,6 +32,7 @@ public static class StoreBuild
     private const string DoneKey = Key + "Done";
     private const string SucceededKey = Key + "Succeeded";
     private const string VersionKey = Key + "Version";
+    private const string CodeKey = Key + "Code";
     private const string StatusKey = Key + "Status";
     private const string AskedKey = Key + "Asked";       // что собирали, когда понадобились пароли
     private const string StorePassKey = Key + "KeystorePass";
@@ -92,9 +93,15 @@ public static class StoreBuild
 
         if (!SaveOpenWork()) return;
         AssetDatabase.SaveAssets();
-        if (!ChooseVersion(platforms, out string version)) return;
+        string version = StoreVersion.Current;
+        if (!StoreVersion.IsValid(version))
+        {
+            Fail("Сначала задайте версию игры в окне «Сборка».");
+            return;
+        }
 
         SessionState.SetString(VersionKey, version);
+        SessionState.SetInt(CodeKey, StoreVersion.Code);
         SessionState.SetInt(TotalKey, platforms.Length);
         SessionState.SetInt(DoneKey, 0);
         SessionState.SetInt(SucceededKey, 0);
@@ -230,8 +237,11 @@ public static class StoreBuild
             return new StoreBuildRecord { error = "В скриптах ошибки компиляции. Они в Console." };
         if (HasUnsavedScenes())
             return new StoreBuildRecord { error = "Пока профиль готовился, сцена изменилась. Соберите ещё раз, Unity предложит её сохранить." };
-        // Меняется только у профиля с собственными Player Settings (ItchIO), и только после согласия в ChooseVersion.
+        // У профиля ItchIO своя копия версии, а смена профиля может вернуть старые Player Settings.
         if (PlayerSettings.bundleVersion != version) PlayerSettings.bundleVersion = version;
+        int code = SessionState.GetInt(CodeKey, 0);
+        if (platform.IsApk && PlayerSettings.Android.bundleVersionCode != code)
+            PlayerSettings.Android.bundleVersionCode = code;
         if (platform.IsApk)
         {
             string signingError = PrepareSigning();
@@ -356,37 +366,6 @@ public static class StoreBuild
         if (save && EditorSceneManager.SaveOpenScenes()) return true;
         SetStatus("Сборка отменена: сцена не сохранена.");
         return false;
-    }
-
-    /// <summary>У ItchIO собственная копия Player Settings, и номер версии в ней легко забыть поднять.</summary>
-    private static bool ChooseVersion(StorePlatform[] platforms, out string version)
-    {
-        version = ProjectVersion();
-        if (version == null)
-        {
-            Fail("Не удалось прочитать версию игры из ProjectSettings.");
-            return false;
-        }
-
-        foreach (StorePlatform platform in platforms)
-        {
-            string own = ReadVersion(platform.ProfilePath);
-            if (own == null || own == version) continue;
-            if (EditorUtility.DisplayDialog("Сборка",
-                    $"В профиле {platform.Name} указана версия {own}, а в общих настройках игры {version}.",
-                    $"Собрать как {version}", "Отмена")) continue;
-            SetStatus("Сборка отменена: версии не совпадают.");
-            return false;
-        }
-        return true;
-    }
-
-    public static string ProjectVersion() => ReadVersion("ProjectSettings/ProjectSettings.asset");
-
-    private static string ReadVersion(string path)
-    {
-        Match match = Regex.Match(File.ReadAllText(path), @"\bbundleVersion: ([^\s']+)");
-        return match.Success ? match.Groups[1].Value : null;
     }
 
     /// <summary>Запоминает пароли на время переключения профиля: оно может перечитать Player Settings.</summary>
