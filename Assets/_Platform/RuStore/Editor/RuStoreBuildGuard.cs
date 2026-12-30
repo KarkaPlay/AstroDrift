@@ -26,6 +26,7 @@ namespace RuStore.Editor
         private const string StoreDefine = "STORE_RUSTORE";
         private const string PlatformDefine = "YandexMobileAdsPlatform_yg";
         private const string ExpectedPlatform = "YandexMobileAds";
+        private const string StoreName = PluginYGBuildProfilePreparation.ProductName;
         private static readonly string[] RequiredPluginDefines =
         {
             "RewardedAdv_yg", "InterstitialAdv_yg", "BannerAdv_yg"
@@ -88,9 +89,28 @@ namespace RuStore.Editor
 
             // В Development Build реклама всегда тестовая (RuStoreInstaller), блоки не важны.
             if ((report.summary.options & BuildOptions.Development) == 0)
+            {
                 RequireRealAdUnits();
+                RequireStoreName();
+            }
 
             Debug.Log("[RuStoreBuildGuard] RuStore-сборка: платформа InfoYG YandexMobileAds, defines на месте.");
+        }
+
+        /// <summary>
+        /// RuStore (п. 6.4) отклоняет обновление, если имя на устройстве не совпадает с именем в магазине.
+        /// Открытый редактор уже не раз возвращал старый Product Name поверх значения из git.
+        /// </summary>
+        private static void RequireStoreName()
+        {
+            if (PlayerSettings.productName == StoreName) return;
+
+            string wrong = PlayerSettings.productName;
+            PlayerSettings.productName = StoreName;
+            AssetDatabase.SaveAssets();
+            throw new BuildFailedException(
+                $"[RuStoreBuildGuard] Product Name был '{wrong}', а в RuStore игра называется '{StoreName}'.\n" +
+                "Имя уже исправлено, запусти сборку ещё раз.");
         }
 
         /// <summary>

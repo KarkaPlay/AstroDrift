@@ -9,13 +9,86 @@ using YG.EditorScr;
 using YG.Insides;
 
 /// <summary>
-/// PluginYG compiles exactly one selected platform implementation and writes its
-/// platform define to global PlayerSettings. Prepare these settings for the active
-/// Build Profile before compiling/building that profile; profile defines alone do
-/// not switch PluginYG source or asmdef selection.
+/// PluginYG компилирует ровно одну платформу. Её define лежит в самом Build Profile, а выбор
+/// платформы в InfoYG, asmdef и настройки проекта переключает этот класс: сам, вскоре после
+/// смены профиля в окне Build Profiles. Пункт меню остаётся для ручного повтора.
 /// </summary>
+[InitializeOnLoad]
 public static class PluginYGBuildProfilePreparation
 {
+    /// <summary>Имя приложения на устройстве: ровно как на странице RuStore (п. 6.4 её правил).
+    /// Название для Яндекс Игр задано в WebGLTemplates/YandexGames/index.html.</summary>
+    public const string ProductName = "Astro Drift: Космический шутер";
+
+    // Свои define у каждой платформы — в профиле; в глобальных PlayerSettings их быть не должно.
+    private static readonly string[] PlatformDefines =
+    {
+        "YandexGamesPlatform_yg", "YandexMobileAdsPlatform_yg", "EmptyWebGLPlatform_yg"
+    };
+
+    // Профиль, для которого подготовка уже запускалась. SessionState переживает перезагрузку скриптов.
+    private const string AttemptKey = "AstroDrift.PreparedBuildProfile";
+    private const double IdleSeconds = 3d; // даём Unity закончить собственную перекомпиляцию
+
+    private static double _idleSince;
+
+    static PluginYGBuildProfilePreparation()
+    {
+        if (Application.isBatchMode) return; // там неподготовленную сборку остановят build guard-ы
+        _idleSince = EditorApplication.timeSinceStartup;
+        EditorApplication.update += WatchActiveProfile;
+    }
+
+    private static void WatchActiveProfile()
+    {
+        double now = EditorApplication.timeSinceStartup;
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
+            EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer)
+        {
+            _idleSince = now;
+            return;
+        }
+        if (now - _idleSince < IdleSeconds) return;
+        _idleSince = now;
+
+        BuildProfile profile = BuildProfile.GetActiveBuildProfile();
+        string path = profile != null ? PlatformAssetPath(profile.name) : null;
+        if (path == null) return;
+
+        string attempted = SessionState.GetString(AttemptKey, "");
+        if (IsPrepared(path))
+        {
+            if (attempted.Length == 0) return;
+            SessionState.EraseString(AttemptKey);
+            if (attempted == profile.name && !EditorUtility.scriptCompilationFailed)
+                Debug.Log($"[AstroDrift] Профиль {profile.name} готов, можно собирать.");
+            return;
+        }
+
+        if (attempted == profile.name) return; // одна попытка на переключение, без бесконечной перекомпиляции
+        SessionState.SetString(AttemptKey, profile.name);
+        PrepareActiveProfile();
+    }
+
+    private static bool IsPrepared(string platformAssetPath)
+    {
+        // Не InfoYG.Inst(): пока ассет не импортирован, он создал бы новый с диалогом.
+        var info = AssetDatabase.LoadAssetAtPath<InfoYG>("Assets/PluginYourGames/Resources/SettingsYG2.asset");
+        if (info == null || AssetDatabase.GetAssetPath(info.Basic.platform) != platformAssetPath) return false;
+
+        foreach (string define in PlatformDefines)
+            if (DefineSymbols.CheckDefine(define)) return false;
+        return true;
+    }
+
+    private static string PlatformAssetPath(string profileName) => profileName switch
+    {
+        "YandexGames" => "Assets/PluginYourGames/Platforms/YandexGames/YandexGames.asset",
+        "RuStore" => "Assets/PluginYourGames/Platforms/YandexMobileAds/YandexMobileAds.asset",
+        "ItchIO" => "Assets/PluginYourGames/Platforms/EmptyWebGL/EmptyWebGL.asset",
+        _ => null,
+    };
+
     [MenuItem("Tools/AstroDrift/Platform/Prepare Active Build Profile")]
     public static void PrepareActiveProfile()
     {
@@ -26,21 +99,11 @@ public static class PluginYGBuildProfilePreparation
             return;
         }
 
-        string platformAssetPath;
-        switch (profile.name)
+        string platformAssetPath = PlatformAssetPath(profile.name);
+        if (platformAssetPath == null)
         {
-            case "YandexGames":
-                platformAssetPath = "Assets/PluginYourGames/Platforms/YandexGames/YandexGames.asset";
-                break;
-            case "RuStore":
-                platformAssetPath = "Assets/PluginYourGames/Platforms/YandexMobileAds/YandexMobileAds.asset";
-                break;
-            case "ItchIO":
-                platformAssetPath = "Assets/PluginYourGames/Platforms/EmptyWebGL/EmptyWebGL.asset";
-                break;
-            default:
-                Debug.LogError($"[AstroDrift] Нет PluginYG platform mapping для профиля '{profile.name}'.");
-                return;
+            Debug.LogError($"[AstroDrift] Нет PluginYG platform mapping для профиля '{profile.name}'.");
+            return;
         }
 
         InfoYG info = InfoYG.Inst();
@@ -68,9 +131,17 @@ public static class PluginYGBuildProfilePreparation
         AssetDatabase.SaveAssets();
 
         platform.ApplyProjectSettings();
-        DefineSymbols.PlatformDefineSymbols();
+        EditorUtility.SetDirty(info); // плагин меняет InfoYG в памяти, не помечая ассет: на диске остались бы настройки прошлой платформы
+        foreach (string define in PlatformDefines)
+            DefineSymbols.RemoveDefine(define);
+        // При смене профиля Unity может записать поверх git старую копию PlayerSettings с прежним именем.
+        // В памяти имя при этом верное, поэтому меняем его дважды: иначе Unity не увидит изменения и не сохранит файл.
+        PlayerSettings.productName = ProductName + " ";
+        PlayerSettings.productName = ProductName;
+        InfoYG.SetPlatform(platform.nameFull); // asmdef-ы, отключающие SDK остальных платформ
         DefineSymbols.ModulesDefineSymbols();
         AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
         CompilationPipeline.RequestScriptCompilation();
 
         Debug.Log($"[AstroDrift] PluginYG подготовлен для {profile.name}: {platform.nameFull}. " +

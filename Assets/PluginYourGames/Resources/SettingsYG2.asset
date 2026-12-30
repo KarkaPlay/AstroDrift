@@ -33,7 +33,7 @@ MonoBehaviour:
     setLanguageMod: 2
   Metrica:
     enable: 1
-    metricaCounterID: 83958072
+    metricaCounterID: 0
     log: 1
     useYandexMetrica: 1
   RewardedAdv:

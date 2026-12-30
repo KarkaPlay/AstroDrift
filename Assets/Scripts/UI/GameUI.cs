@@ -183,6 +183,7 @@ public class GameUI : MonoBehaviour
 
         _score.OnScoreChanged += OnScoreChanged;
         _score.OnComboReset += ShrinkCombo;
+        PlatformServices.Lifecycle.PauseRequested += PauseFromBackground;
 
         RefreshPilotBlock();
         ShowStartImmediate();
@@ -239,6 +240,7 @@ public class GameUI : MonoBehaviour
     private void OnDestroy()
     {
         _instances.Remove(this);
+        PlatformServices.Lifecycle.PauseRequested -= PauseFromBackground;
         if (PilotProgressManager.Instance != null)
         {
             PilotProgressManager.Instance.OnRunXpGranted -= OnRunXpGranted;
@@ -460,7 +462,7 @@ public class GameUI : MonoBehaviour
         if (paused) PauseFromBackground();
     }
 
-    /// <summary>Приложение свернули посреди забега: ставим обычную паузу (v1.11).
+    /// <summary>Приложение свернули посреди забега или паузу попросила площадка: ставим обычную паузу (v1.11).
     /// Во время выбора модуля время уже заморожено — второй фриз не нужен.</summary>
     private void PauseFromBackground()
     {
