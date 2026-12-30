@@ -10,7 +10,6 @@ using UnityEditor.Build.Profile;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Release-сборки выбранных площадок по очереди: окно «Сборка».
@@ -34,6 +33,7 @@ public static class StoreBuild
     private const string VersionKey = Key + "Version";
     private const string CodeKey = Key + "Code";
     private const string StatusKey = Key + "Status";
+    private const string RetriedKey = Key + "Retried";   // вторая попытка подготовить текущий профиль
     private const string AskedKey = Key + "Asked";       // что собирали, когда понадобились пароли
     private const string StorePassKey = Key + "KeystorePass";
     private const string AliasPassKey = Key + "KeyaliasPass";
@@ -107,6 +107,7 @@ public static class StoreBuild
         SessionState.SetInt(SucceededKey, 0);
         SessionState.SetString(QueueKey, string.Join(";", platforms.Select(p => p.Name)));
         SetStatus("Начинаю.");
+        StoreBuildScenes.Close();
 
         _idleSince = EditorApplication.timeSinceStartup - IdleSeconds;
         EditorApplication.update -= Tick;
@@ -148,13 +149,15 @@ public static class StoreBuild
 
         if (!PluginYGBuildProfilePreparation.IsReady(Current))
         {
-            if (now - _idleSince < TimeoutSeconds) return;
+            if (now - _idleSince < TimeoutSeconds || Retry()) return;
             Complete(new StoreBuildRecord
             {
                 error = "Профиль не подготовился. Посмотрите ошибки в Console и соберите ещё раз.",
             });
             return;
         }
+
+        if (EditorUtility.scriptCompilationFailed && Retry()) return;
 
         StoreBuildRecord record;
         try
@@ -176,13 +179,30 @@ public static class StoreBuild
         // Состояние записываем до переключения: оно может сразу перезагрузить домен.
         SessionState.SetString(QueueKey, string.Join(";", queue.Skip(1)));
         SessionState.SetString(CurrentKey, name);
-        SetStatus($"{Progress()}: готовлю профиль {name}. Не закрывайте Unity.");
-        _idleSince = EditorApplication.timeSinceStartup;
+        SessionState.EraseBool(RetriedKey);
+        SetStatus($"{Progress()}: готовлю профиль {name}. Не закрывайте Unity. Ваша сцена откроется снова в конце.");
+        ActivateProfile(name);
+    }
 
+    private static void ActivateProfile(string name)
+    {
+        _idleSince = EditorApplication.timeSinceStartup;
         PluginYGBuildProfilePreparation.AllowRetry();
         BuildProfile profile = AssetDatabase.LoadAssetAtPath<BuildProfile>($"{StorePlatform.ProfilesFolder}/{name}.asset");
         if (BuildProfile.GetActiveBuildProfile() != profile)
             BuildProfile.SetActiveBuildProfile(profile);
+    }
+
+    /// <summary>Один раз на площадку готовит профиль заново: разовый сбой не должен ронять сборку.</summary>
+    private static bool Retry()
+    {
+        if (SessionState.GetBool(RetriedKey, false)) return false;
+        SessionState.SetBool(RetriedKey, true);
+        string name = Current;
+        Debug.LogWarning($"[AstroDrift] Профиль {name} не подготовился, пробую ещё раз.");
+        ActivateProfile(name);
+        if (BuildProfile.GetActiveBuildProfile()?.name == name) PluginYGBuildProfilePreparation.PrepareActiveProfile();
+        return true;
     }
 
     private static string Progress() =>
@@ -235,8 +255,10 @@ public static class StoreBuild
     {
         if (EditorUtility.scriptCompilationFailed)
             return new StoreBuildRecord { error = "В скриптах ошибки компиляции. Они в Console." };
-        if (HasUnsavedScenes())
-            return new StoreBuildRecord { error = "Пока профиль готовился, сцена изменилась. Соберите ещё раз, Unity предложит её сохранить." };
+        string savedMeanwhile = StoreBuildScenes.KeepClosed();
+        // Имя RuStore проверяет и без нас, но исправляет его только ценой упавшей сборки.
+        if (PlayerSettings.productName != PluginYGBuildProfilePreparation.ProductName)
+            PlayerSettings.productName = PluginYGBuildProfilePreparation.ProductName;
         // У профиля ItchIO своя копия версии, а смена профиля может вернуть старые Player Settings.
         if (PlayerSettings.bundleVersion != version) PlayerSettings.bundleVersion = version;
         int code = SessionState.GetInt(CodeKey, 0);
@@ -283,13 +305,21 @@ public static class StoreBuild
         }
 
         string artifact = platform.IsApk ? output : Archive(output);
+        List<StoreBuildCheck> checks = StoreBuildReport.Check(platform, report, artifact);
+        if (savedMeanwhile != null)
+            checks.Add(new StoreBuildCheck
+            {
+                state = StoreBuildCheck.Warning,
+                name = "Правки",
+                detail = $"{savedMeanwhile} изменили во время сборки. Правки сохранены, но в других площадках их может не быть",
+            });
         return new StoreBuildRecord
         {
             file = Path.GetRelativePath(StoreBuildReport.Folder(version), artifact),
             megabytes = new FileInfo(artifact).Length / (1024f * 1024f),
             minutes = (float)report.summary.totalTime.TotalMinutes,
             warnings = report.summary.totalWarnings,
-            checks = StoreBuildReport.Check(platform, report, artifact),
+            checks = checks,
         };
     }
 
@@ -341,15 +371,6 @@ public static class StoreBuild
         return previous;
     }
 
-    private static bool HasUnsavedScenes()
-    {
-        PrefabStage prefab = PrefabStageUtility.GetCurrentPrefabStage();
-        if (prefab != null && prefab.scene.isDirty) return true;
-        for (int i = 0; i < SceneManager.sceneCount; i++)
-            if (SceneManager.GetSceneAt(i).isDirty) return true;
-        return false;
-    }
-
     private static bool SaveOpenWork()
     {
         PrefabStage prefab = PrefabStageUtility.GetCurrentPrefabStage();
@@ -358,7 +379,7 @@ public static class StoreBuild
             Fail("Открыт несохранённый префаб. Сохраните его или закройте и нажмите снова.");
             return false;
         }
-        if (!HasUnsavedScenes()) return true;
+        if (!StoreBuildScenes.HasRealChanges()) return true;
 
         bool save = EditorUtility.DisplayDialog("Сборка",
             "В открытой сцене есть несохранённые изменения. В сборку они попадут, только если их сохранить.",
@@ -424,6 +445,7 @@ public static class StoreBuild
         EditorApplication.update -= Tick;
         SessionState.EraseString(QueueKey);
         SessionState.EraseString(CurrentKey);
+        StoreBuildScenes.Restore();
     }
 
     private static void SetStatus(string text) => SessionState.SetString(StatusKey, text);
