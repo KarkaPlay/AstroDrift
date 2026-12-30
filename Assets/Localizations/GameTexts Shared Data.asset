@@ -475,6 +475,18 @@ MonoBehaviour:
     m_Key: settings_privacy
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636308481
+    m_Key: continue_cta_free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308482
+    m_Key: reroll_caption_no_ad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308483
+    m_Key: shield_caption_free
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

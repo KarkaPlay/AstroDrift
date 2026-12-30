@@ -35,6 +35,14 @@ public class AdsFlow : MonoBehaviour
     /// </summary>
     public bool IsRewardedReady => PlatformServices.Ads.IsRewardedReady;
 
+    /// <summary>На itch.io рекламы нет и награда выдаётся сразу (ItchAdsService) —
+    /// подписи кнопок не должны обещать ролик.</summary>
+#if STORE_ITCH
+    public static readonly bool RewardIsFree = true;
+#else
+    public static readonly bool RewardIsFree = false;
+#endif
+
     /// <summary>
     /// Срабатывает после закрытия interstitial (или при ошибке показа — чтобы игра не подвисла).
     /// GameUI подписывается и делает переход по этому сигналу. Проброс события сервиса.

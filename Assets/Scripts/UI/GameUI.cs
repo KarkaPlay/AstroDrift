@@ -564,7 +564,7 @@ public class GameUI : MonoBehaviour
             }
             else
             {
-                SetShieldCaption("shield_caption");
+                SetShieldCaption(AdsFlow.RewardIsFree ? "shield_caption_free" : "shield_caption");
                 SetShieldColors(Palette.PickupShield, Palette.Ink);
             }
         }
@@ -846,6 +846,7 @@ public class GameUI : MonoBehaviour
         deathSkull.gameObject.SetActive(true);
         if (offerVisible)
         {
+            if (AdsFlow.RewardIsFree) SetLocalized(continueText, "continue_cta_free");
             // §2: гасится/показывается весь блок ОДНИМ CanvasGroup корня Btn_Continue
             PrepareForShow(continueBtn);
             if (continueBtn != null) continueBtn.interactable = true;
