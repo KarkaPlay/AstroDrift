@@ -70,6 +70,19 @@ public static class PluginYGBuildProfilePreparation
         PrepareActiveProfile();
     }
 
+    /// <summary>Профиль активен, PluginYG переключён на него и подготовка закончена.
+    /// Ошибки компиляции проверяет вызывающий.</summary>
+    public static bool IsReady(string profileName)
+    {
+        BuildProfile profile = BuildProfile.GetActiveBuildProfile();
+        string path = PlatformAssetPath(profileName);
+        return path != null && profile != null && profile.name == profileName &&
+               SessionState.GetString(AttemptKey, "").Length == 0 && IsPrepared(path);
+    }
+
+    /// <summary>Разрешает ещё одну автоматическую подготовку, если прошлая не удалась.</summary>
+    public static void AllowRetry() => SessionState.EraseString(AttemptKey);
+
     private static bool IsPrepared(string platformAssetPath)
     {
         // Не InfoYG.Inst(): пока ассет не импортирован, он создал бы новый с диалогом.
