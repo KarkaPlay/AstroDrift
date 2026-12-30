@@ -308,6 +308,7 @@ public class GameManager : MonoBehaviour
             });
 
         if (AdsFlow.Instance != null) AdsFlow.Instance.RegisterSessionEnd();
+        ReviewFlow.OnRunEnded(_config, _score != null && _score.NewBest, _elapsed); // после RegisterSessionEnd: он считает забеги
 
         Vector3 deathPos = ship.transform.position;
         _lastDeathPos = deathPos;

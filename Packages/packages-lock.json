@@ -347,6 +347,22 @@
       },
       "url": "https://package.openupm.com"
     },
+    "ru.rustore.core": {
+      "version": "10.6.0",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://nexus-external.rustore.ru/repository/npm-unity-rustore-exposed"
+    },
+    "ru.rustore.review": {
+      "version": "11.0.0",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "ru.rustore.core": "10.6.0"
+      },
+      "url": "https://nexus-external.rustore.ru/repository/npm-unity-rustore-exposed"
+    },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
       "depth": 0,

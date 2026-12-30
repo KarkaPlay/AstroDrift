@@ -34,6 +34,7 @@ MonoBehaviour:
   - Storage_yg
   - Metrica_yg
   - Authorization_yg
+  - Review_yg
   - TMP_YG2
   - NJSON_YG2
   m_PlayerSettingsYaml:
