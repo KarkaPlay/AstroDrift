@@ -14,6 +14,8 @@ namespace YG
     /// </summary>
     public partial class PlatformYG2 : IPlatformsYG2
     {
+        private static string _loggedReason;
+
         public void LoadReview()
         {
             YG2.reviewCanShow = false;
@@ -21,50 +23,64 @@ namespace YG
             {
                 var manager = RuStoreReviewManager.Instance;
                 if (!manager.IsInitialized) manager.Init();
-                manager.RequestReviewFlow(
-                    error =>
-                    {
-                        LogReviewError("окно сейчас недоступно", error);
-                        Analytics.Log("review_unavailable", new Dictionary<string, object> { { "reason", error?.name ?? "" } });
-                    },
-                    () =>
-                    {
-                        YG2.reviewCanShow = true;
-                        Debug.Log("[RuStoreReview] Окно оценки готово к показу.");
-                    });
+                manager.RequestReviewFlow(OnRefused, () =>
+                {
+                    YG2.reviewCanShow = true;
+                    Debug.Log("[RuStoreReview] Окно оценки готово к показу.");
+                });
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[RuStoreReview] Не удалось запросить окно оценки: " + ex.Message);
+                OnRefused(new RuStoreError { name = ex.GetType().Name, description = ex.Message });
             }
         }
 
         public void ReviewShow()
         {
+            void OnFailed(RuStoreError error)
+            {
+                OnRefused(error);
+                YGInsides.ReviewSent(false);
+            }
+
             try
             {
-                RuStoreReviewManager.Instance.LaunchReviewFlow(
-                    error =>
-                    {
-                        LogReviewError("окно не показано", error);
-                        YGInsides.ReviewSent(false);
-                    },
-                    () =>
-                    {
-                        // RuStore сообщает только о закрытии окна, а не о том, поставлена ли оценка.
-                        Debug.Log("[RuStoreReview] Окно оценки закрыто.");
-                        YGInsides.ReviewSent(true);
-                    });
+                RuStoreReviewManager.Instance.LaunchReviewFlow(OnFailed, () =>
+                {
+                    // RuStore сообщает только о закрытии окна, а не о том, поставлена ли оценка.
+                    Debug.Log("[RuStoreReview] Окно оценки закрыто.");
+                    YGInsides.ReviewSent(true);
+                });
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[RuStoreReview] Не удалось открыть окно оценки: " + ex.Message);
-                YGInsides.ReviewSent(false);
+                OnFailed(new RuStoreError { name = ex.GetType().Name, description = ex.Message });
             }
         }
 
-        private static void LogReviewError(string what, RuStoreError error)
-            => Debug.Log($"[RuStoreReview] {what}: {error?.name} {error?.description}");
+        private static void OnRefused(RuStoreError error)
+        {
+            string name = error?.name ?? "";
+            PluginYGReviewService.Refusal = $"{Explain(name)} ({name}: {error?.description})";
+            Debug.Log("[RuStoreReview] Отказ: " + PluginYGReviewService.Refusal);
+
+            if (name == _loggedReason) return; // запрос идёт каждый забег, а причина обычно одна и та же
+            _loggedReason = name;
+            Analytics.Log("review_unavailable", new Dictionary<string, object> { { "reason", name } });
+        }
+
+        // Список ошибок: rustore.ru/help/guides/sdk-reviews-ratings
+        private static string Explain(string name) => name switch
+        {
+            "RuStoreNotInstalledException" => "на телефоне нет приложения RuStore",
+            "RuStoreOutdatedException" => "приложение RuStore нужно обновить",
+            "RuStoreUserUnauthorizedException" => "в RuStore не выполнен вход",
+            "RuStoreUserBannedException" => "аккаунт RuStore заблокирован",
+            "RuStoreApplicationBannedException" => "игра заблокирована в RuStore",
+            "RuStoreRequestLimitReached" => "окно уже запускали за последние сутки",
+            "RuStoreReviewExists" => "этот аккаунт уже оценил игру",
+            _ => "RuStore не открыл окно, возможно, подпись APK не совпала с опубликованной",
+        };
     }
 }
 #endif
