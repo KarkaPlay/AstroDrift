@@ -13,7 +13,7 @@ using YG;
 public sealed class YandexGamesAnalyticsService : IAnalyticsService
 {
     // Платформа в каждом событии: владелец сегментирует отчёты по площадке
-    // (счётчик Метрики общий с itch.io — разрез по этому параметру).
+    // (у Яндекс Игр свой счётчик Метрики, параметр оставлен для единого формата событий).
     private const string PlatformTag = "yandex";
 
     public void LogEvent(string eventName)
