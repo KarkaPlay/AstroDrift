@@ -280,6 +280,11 @@ public class PickupManager : MonoBehaviour
         ApplyEffectState(type);
     }
 
+    public bool CanAddShield => ShieldCharges < MaxShieldCharges;
+
+    /// <summary>Щит за рекламу в передышке: ещё один удар сверх имеющихся.</summary>
+    public void AddShieldFromAd() => AddShieldCharge();
+
     /// <summary>Поглощение удара щитом: true — удар поглощён (корабль не умирает).</summary>
     public bool TryAbsorbHitWithShield()
     {

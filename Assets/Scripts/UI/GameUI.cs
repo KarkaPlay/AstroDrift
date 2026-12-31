@@ -1483,7 +1483,7 @@ public class GameUI : MonoBehaviour
 
     private void TogglePause()
     {
-        if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
+        if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing || BreatherShieldOffer.AdRunning) return;
         // §0.5: установка/снятие фриза только через TimeFreeze (один владелец timeScale)
         if (!TimeFreeze.Frozen)
         {

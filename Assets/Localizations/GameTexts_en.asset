@@ -90,6 +90,14 @@ MonoBehaviour:
     m_Localized: START SHIELD
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636324001
+    m_Localized: '+1 SHIELD'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636324002
+    m_Localized: 'FREE'
+    m_Metadata:
+      m_Items: []
   - m_Id: 1543249381548036
     m_Localized: "WATCH AD \xB7 1/DAY"
     m_Metadata:

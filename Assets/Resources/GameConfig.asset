@@ -83,6 +83,9 @@ MonoBehaviour:
   levelUpTailGrowth: 2000
   startShieldDailyRewarded: 1
   startShieldUnlockPilotLevel: 3
+  breatherShieldAd: 1
+  breatherShieldAdSector: 2
+  interstitialPlaySeconds: 600
   deathSlowmoScale: 0.3
   deathSlowmoDuration: 0.9
   menuZoomDivisor: 2.25

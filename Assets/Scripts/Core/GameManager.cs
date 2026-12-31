@@ -253,7 +253,9 @@ public class GameManager : MonoBehaviour
     }
 
     private void LogRunEnded(string cause)
-        => Analytics.Log("run_ended", new Dictionary<string, object>
+    {
+        if (AdsFlow.Instance != null) AdsFlow.Instance.CountPlayTime(_elapsed);
+        Analytics.Log("run_ended", new Dictionary<string, object>
         {
             { "score", _score != null ? _score.Score : 0 },
             { "run_time", _elapsed },
@@ -266,6 +268,7 @@ public class GameManager : MonoBehaviour
             { "sector_id", SectorDirector.Instance != null ? SectorDirector.Instance.SectorId : "" },
             { "modules", PerkManager.Instance != null ? PerkManager.Instance.BuildSummary() : "" },
         });
+    }
 
     private IEnumerator StartChoreo()
     {
