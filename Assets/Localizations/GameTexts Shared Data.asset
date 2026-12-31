@@ -535,8 +535,8 @@ MonoBehaviour:
     m_Key: perk_cal_lance_desc
     m_Metadata:
       m_Items: []
-  - m_Id: 42116226636308496
-    m_Key: sector_title
+  - m_Id: 42116226636312002
+    m_Key: sector_number
     m_Metadata:
       m_Items: []
   - m_Id: 42116226636312001

@@ -115,7 +115,7 @@ public static class LocalizationValidator
         "pilot_level_label",
         "levelup_slots", "levelup_slots_full", // PerkChoiceUI — места для модулей (v1.12)
         // SectorHudView — секторы и события; sector_name_* приходят из SectorConfig.nameKey
-        "sector_title", "sector_next", "sector_breather", "sector_breather_shield",
+        "sector_number", "sector_next", "sector_breather", "sector_breather_shield",
         "sector_name_belt", "sector_name_missiles", "sector_name_stream", "sector_name_giants",
         "event_wall", "event_salvo", "event_stream", "event_giants",
         "current_label",    // UpgradeScreenBuilder — подпись текущего уровня на шкале «ПРОКАЧКА»
