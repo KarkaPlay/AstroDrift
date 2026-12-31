@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:T;src:url("../../Assets/Fonts/Montserrat-BlackItalic.ttf")}@font-face{font-family:B;src:url("../../Assets/Fonts/Montserrat-Bold.ttf")}
+body{margin:0;background:#444}#s{position:relative;overflow:hidden;background:#0a0a0a}#s *{position:absolute;box-sizing:border-box;white-space:nowrap}
+.t{font-family:T}.b{font-family:B}</style><div id=s></div><script>
+// Числа совпадают с SectorHudView.cs. Параметры: ?state=flight|event|breather|sector&w=&h=
+const q=new URLSearchParams(location.search),st=q.get('state')||'flight',CW=+q.get('w')||1080,CH=+q.get('h')||1920,land=CW>CH,S=land?.65:1,W=land?Math.min(1200,CW/S):CW/S;
+const s=document.getElementById('s');s.style.width=CW+'px';s.style.height=CH+'px';let h='';
+const rock=(x,y,r,c='#999')=>`<svg style="left:${x-r}px;top:${y-r}px;width:${2*r}px" viewBox="0 0 256 256"><path fill="${c}" d="M92 14 174 22 236 80 240 156 188 230 100 242 26 190 14 94Z"/></svg>`;
+h+=rock(CW*.8,CH*.28,60)+rock(CW*.2,CH*.62,45)+rock(CW*.7,CH*.75,80)+rock(CW*.32,CH*.17,55,'#8d8d8d');
+h+=`<svg style="left:${CW/2-30}px;top:${CH/2-45}px;width:60px" viewBox="0 0 60 90"><path fill="#fff" d="M30 0 60 60 30 90 0 60Z"/></svg>`;
+const D={belt:'ПОЯС АСТЕРОИДОВ',missiles:'РАКЕТЫ',stream:'МЕТЕОРНЫЙ ПОТОК',giants:'ГИГАНТЫ'},F={belt:'Belt',missiles:'Missiles',stream:'Stream',giants:'Giants'};
+const ic=(n,x,y,z,ink)=>`<img src="../../Assets/New UI/SectorIcons/Sector_${F[n]}.png" style="left:${x}px;top:${y}px;width:${z}px;filter:${ink}">`;
+const slab=(x,y,w,H,l,c)=>`<div style="left:${x}px;top:${y}px;width:${w}px;height:${H}px;background:${c};clip-path:polygon(${l}px 0,100% 0,calc(100% - ${l}px) 100%,0 100%)"></div>`;
+const K='brightness(0)',N='none',G='brightness(.7)';
+let cur='missiles',nxt='stream',num=2,p={flight:.4,event:.74,breather:.93,sector:.01}[st];
+if(st=='sector'){cur='stream';nxt='giants';num=3}
+const A=Math.tan(3.2*Math.PI/180),L=W/Math.cos(3.2*Math.PI/180);
+let u=`<div style="left:0;top:0;width:${W}px;height:200px;background:rgba(5,5,5,.86);clip-path:polygon(0 0,100% 0,100% calc(100% - ${A*W}px),0 100%)"></div>`;
+// строка этапов
+let r=`<div style="left:0;top:0;width:${L}px;height:128px;background:rgba(5,5,5,.6)"></div>`;
+const bar=()=>{let o=slab(40,24,100,80,16,'#fff')+ic(cur,60,34,60,K);const last=st=='breather';
+o+=slab(L-140,24,100,80,16,last?'#fff':'#1a1a1a')+ic(nxt,L-120,34,60,last?K:G);
+const x=156,w=L-312;o+=`<div class=b style="left:${x+6}px;top:33px;font-size:30px;color:#fff">${num}. ${D[cur]}</div><div class=b style="left:${x}px;width:${w-6}px;text-align:right;top:33px;font-size:30px;color:${last?'#fff':'#8a8a8a'}">ДАЛЕЕ: ${D[nxt]}</div>`;
+const g=6,seg=[[0,4/6,'#fff'],[4/6,5/6,'#ff3b30'],[5/6,1,'#66ccff']];
+for(const [a,b,c] of seg){const X=x+w*a+(a?g/2:0),E=x+w*b-(b<1?g/2:0),f=Math.max(0,Math.min(1,(p-a)/(b-a)));o+=`<div style="left:${X}px;top:80px;width:${E-X}px;height:20px;background:${c};opacity:${a?.35:.22}"></div>`;if(f)o+=`<div style="left:${X}px;top:80px;width:${(E-X)*f}px;height:20px;background:${c}"></div>`}return o};
+if(st=='event')r+=`<div style="left:-300px;top:0;width:${L+600}px;height:128px;background:#ff3b30"></div>`+`<div class=t style="left:0;width:${L}px;text-align:center;top:27px;font-size:60px;color:#0b0b0b">ЗАЛП РАКЕТ!</div>`;
+else r+=bar();
+if(st=='breather'&&q.get('note'))r+=`<div style="left:-300px;top:0;width:${L+600}px;height:128px;background:#66ccff"></div><div class=t style="left:0;width:${L}px;text-align:center;top:28px;font-size:46px;color:#0b0b0b">ПЕРЕДЫШКА: ЩИТ ВОССТАНОВЛЕН</div>`;
+if(st=='sector'){const bx=-1000,bw=L+2000;r+=`<div style="left:${bx}px;top:0;width:${bw}px;height:300px;background:#fff"></div>`+slab(40,50,230,200,40,'#0b0b0b')+ic(cur,85,80,140,N)
++`<div class=t style="left:300px;top:42px;font-size:58px;color:#0b0b0b">СЕКТОР ${num}</div><div class=t style="left:292px;top:112px;font-size:${Math.min(96,(L-332)/(D[cur].length*.80))}px;line-height:120px;color:#0b0b0b">${D[cur]}</div>`}
+u+=`<div style="left:0;top:212px;transform-origin:0 0;transform:rotate(-3.2deg)">${r}</div>`;
+u+=`<div style="left:0;top:${200-A*W}px;width:${W}px;height:${12+A*W}px;background:linear-gradient(90deg,#59f08c 45%,#333 45%);clip-path:polygon(0 calc(100% - 12px),100% 0,100% 12px,0 100%)"></div>`;
+u+=slab(40,40,150,84,17,'#6cf')+`<div class=t style="left:40px;width:150px;text-align:center;top:46px;font-size:58px;color:#0b0b0b">×3</div><div class=t style="left:0;width:${W}px;text-align:center;top:28px;font-size:104px;color:#fff;line-height:1.1">55 800</div>`+slab(W-170,40,130,84,17,'#1a1a1a')+`<div class=t style="left:${W-122}px;top:52px;color:#fff;font-size:44px">❚❚</div>`;
+h+=`<div style="left:${(CW-W*S)/2}px;top:0;width:${W}px;height:300px;transform-origin:0 0;transform:scale(${S})">${u}</div>`;s.innerHTML=h;
+</script>

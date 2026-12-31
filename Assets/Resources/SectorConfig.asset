@@ -22,24 +22,28 @@ MonoBehaviour:
   sectors:
   - id: belt
     nameKey: sector_name_belt
+    icon: {fileID: 719696621275284452, guid: 412ebbed2f880c8229bf1b7ece5c042a, type: 3}
     sectorEvent: 0
     asteroidFlow: 1
     bigChanceBonus: 0
     missileInterval: 1
   - id: missiles
     nameKey: sector_name_missiles
+    icon: {fileID: 601095773638788406, guid: e837202d34f0abaf5f47eb05ac4dce04, type: 3}
     sectorEvent: 1
     asteroidFlow: 0.8
     bigChanceBonus: 0
     missileInterval: 0.6
   - id: stream
     nameKey: sector_name_stream
+    icon: {fileID: 140228872798729377, guid: b7398077313c6901ec8438afcf37d94b, type: 3}
     sectorEvent: 2
     asteroidFlow: 1
     bigChanceBonus: 0
     missileInterval: 1.3
   - id: giants
     nameKey: sector_name_giants
+    icon: {fileID: 226410613797353938, guid: 2c5385ce74531b4824532d828895a74d, type: 3}
     sectorEvent: 3
     asteroidFlow: 0.85
     bigChanceBonus: 0.3
