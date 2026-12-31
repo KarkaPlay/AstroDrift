@@ -60,6 +60,7 @@ public static class LocalizationValidator
             if (perk == null) continue;
             Add(used, perk.title);
             Add(used, perk.desc);
+            if (perk.descNextLevel != null && !perk.descNextLevel.IsEmpty) Add(used, perk.descNextLevel);
         }
         sources.Add("Resources/Perks/*.asset → PerkDefinition.title/desc");
 
@@ -113,6 +114,10 @@ public static class LocalizationValidator
         "level_up_line",    // GameUI — капшн LevelCard при левел-апе (§8)
         "pilot_level_label",
         "levelup_slots", "levelup_slots_full", // PerkChoiceUI — места для модулей (v1.12)
+        // SectorDirector — секторы и события; sector_name_* приходят из SectorConfig.nameKey
+        "sector_title", "sector_breather", "sector_breather_shield",
+        "sector_name_belt", "sector_name_missiles", "sector_name_stream", "sector_name_giants",
+        "event_wall", "event_salvo", "event_stream", "event_giants",
         "current_label",    // UpgradeScreenBuilder — подпись текущего уровня на шкале «ПРОКАЧКА»
     };
 

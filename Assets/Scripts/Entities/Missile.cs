@@ -78,15 +78,16 @@ public class Missile : Poolable
         _rb.linearVelocity = (Vector2)transform.up * _speed;
     }
 
-    /// <summary>Попадание снаряда. Возвращает true, если ракета уничтожена.</summary>
-    public bool Hit(int damage, Vector3 hitPoint)
+    /// <summary>Попадание снаряда или взрыва. Возвращает true, если ракета уничтожена.</summary>
+    /// <param name="chain">Звено цепочки взрывов: 0 = пуля.</param>
+    public bool Hit(int damage, Vector3 hitPoint, int chain = 0)
     {
         if (!_active) return false;
         _hp -= damage;
         if (_hp <= 0)
         {
             _active = false;
-            GameEvents.RaiseMissileDestroyed(transform.position);
+            GameEvents.RaiseMissileDestroyed(transform.position, chain);
             Release();
             return true;
         }

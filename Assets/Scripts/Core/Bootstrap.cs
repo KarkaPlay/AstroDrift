@@ -120,6 +120,13 @@ public class Bootstrap : MonoBehaviour
         var missileSpawner = spawnerGo.AddComponent<MissileSpawner>();
         missileSpawner.Init(config, difficulty, Camera.main, poolParent);
 
+        // Ритм забега: секторы, события, передышки
+        var sectorCfg = Resources.Load<SectorConfig>("SectorConfig");
+        if (sectorCfg != null)
+            spawnerGo.AddComponent<SectorDirector>().Init(sectorCfg, astSpawner, missileSpawner);
+        else
+            Debug.LogError("Bootstrap: SectorConfig не найден (Assets/Resources/SectorConfig.asset).");
+
         // Пикапы (Волна 1, GDD §4.6): дроп/эффекты/щит
         var pickupCfg = Resources.Load<PickupConfig>("PickupConfig");
         if (pickupCfg != null)
@@ -161,6 +168,10 @@ public class Bootstrap : MonoBehaviour
             var perkGo = new GameObject("PerkManager");
             var perks = perkGo.AddComponent<PerkManager>();
             perks.InitFrom(perkCfg, config);
+
+            var blastGo = new GameObject("BlastField");
+            blastGo.transform.SetParent(poolParent);
+            blastGo.AddComponent<BlastField>().Init(perkCfg);
 
             // Оверлей выбора перка строится в сцене (AstroDrift → Setup Scene UI);
             // PerkManager сам включает фриз, PerkChoiceUI показывает карты и вызывает Choose.

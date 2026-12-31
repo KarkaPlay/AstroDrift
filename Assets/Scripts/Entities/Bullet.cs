@@ -2,20 +2,35 @@ using UnityEngine;
 
 /// <summary>
 /// Снаряд корабля (GDD §4.2). Кинематический, летит по прямой, деспавн по жизни.
+/// Что он умеет при попадании, задаёт Shot: модули складываются в одном снаряде сами,
+/// откуда бы он ни вылетел (нос, борт, корма, веер).
 /// </summary>
 public class Bullet : Poolable
 {
+    /// <summary>Свойства залпа, общие для всех его снарядов.</summary>
+    public struct Shot
+    {
+        public float speed, life;
+        public float baseRadius; // радиус коллайдера префаба без модулей
+        public float scale;      // во сколько раз снаряд крупнее, вместе с видом и следом
+        public int damage;
+        public int pierce;
+        public float blastRadius; // 0 = не взрывается
+    }
+
+    private Shot _shot;
     private float _life;
     private Vector2 _dir;
-    private float _speed;
     private int _pierce; // перк Piercing Shots (§15.2): сколько врагов пробивает после первого
 
-    public void Spawn(Vector3 pos, Vector2 dir, float speed, float life, int pierce = 0, float radius = -1f)
+    public void Spawn(Vector3 pos, Vector2 dir, in Shot shot)
     {
-        _pierce = pierce;
+        _shot = shot;
+        _pierce = shot.pierce;
         transform.position = pos;
-        if (radius > 0f && TryGetComponent<CircleCollider2D>(out var collider))
-            collider.radius = radius;
+        transform.localScale = Vector3.one * shot.scale; // коллайдер растёт вместе с мешем
+        if (TryGetComponent<CircleCollider2D>(out var collider))
+            collider.radius = shot.baseRadius;
         // Пуля берётся из пула: без Clear() в трейле остаётся последняя точка
         // прошлой жизни, и при выстреле от позиции спавна тянется лишняя линия.
         // autodestruct обязан быть выключен: с ним TrailRenderer уничтожает ВСЁ
@@ -24,18 +39,18 @@ public class Bullet : Poolable
         if (TryGetComponent<TrailRenderer>(out var trail))
         {
             trail.autodestruct = false;
+            trail.widthMultiplier = shot.scale; // след масштаб объекта не наследует
             trail.Clear();
         }
         _dir = dir.normalized;
-        _speed = speed;
-        _life = life;
+        _life = shot.life;
     }
 
     private void Update()
     {
         _life -= Time.deltaTime;
         if (_life <= 0f) { Release(); return; }
-        transform.position += (Vector3)(_dir * _speed * Time.deltaTime);
+        transform.position += (Vector3)(_dir * _shot.speed * Time.deltaTime);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -46,15 +61,21 @@ public class Bullet : Poolable
         var ast = other.GetComponentInParent<Asteroid>();
         if (ast != null)
         {
-            ast.Hit(1, transform.position);
-            if (_pierce-- <= 0) Release();
+            ast.Hit(_shot.damage, transform.position);
+            OnImpact();
             return;
         }
         var m = other.GetComponentInParent<Missile>();
         if (m != null)
         {
-            m.Hit(1, transform.position);
-            if (_pierce-- <= 0) Release();
+            m.Hit(_shot.damage, transform.position);
+            OnImpact();
         }
+    }
+
+    private void OnImpact()
+    {
+        if (_shot.blastRadius > 0f) BlastField.Instance?.ExplodeImpact(transform.position, _shot.blastRadius);
+        if (_pierce-- <= 0) Release();
     }
 }

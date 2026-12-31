@@ -261,6 +261,9 @@ public class GameManager : MonoBehaviour
             { "used_continue", _ui != null && _ui.ContinueUsedThisRun },
             { "near_misses", _score != null ? _score.NearMisses : 0 },
             { "overdrives", _score != null ? _score.Overdrives : 0 },
+            { "sector", SectorDirector.Instance != null ? SectorDirector.Instance.SectorIndex + 1 : 0 },
+            { "sector_id", SectorDirector.Instance != null ? SectorDirector.Instance.SectorId : "" },
+            { "modules", PerkManager.Instance != null ? PerkManager.Instance.BuildSummary() : "" },
         });
 
     private IEnumerator StartChoreo()
@@ -556,6 +559,8 @@ public class GameManager : MonoBehaviour
         _missileSpawner.ResetSpawner();
         _weapon.ResetWeapon();
         if (PickupManager.Instance != null) PickupManager.Instance.ResetRun();
+        SectorDirector.Instance?.ResetRun();
+        BlastField.Instance?.ResetRun();
     }
 
     /// <summary>Гейт спавна угроз: выставляется в BeginRun (§5) / RestartRun (§6.1).</summary>
@@ -644,7 +649,7 @@ public class GameManager : MonoBehaviour
     private void OnAsteroidHit(Vector3 pos)
         => _shake?.Shake(_config.shakeHit.amplitude, _config.shakeHit.duration);
 
-    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size)
+    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
         _shake?.Shake(_config.shakeAsteroidBreak.amplitude, _config.shakeAsteroidBreak.duration);
         int points = size switch
@@ -658,7 +663,7 @@ public class GameManager : MonoBehaviour
         AudioManager.Instance?.PlaySmallExplosion();
     }
 
-    private void OnMissileDestroyed(Vector3 pos)
+    private void OnMissileDestroyed(Vector3 pos, int chain)
     {
         _shake?.Shake(_config.shakeMissileDestroy.amplitude, _config.shakeMissileDestroy.duration);
         _particles.Burst(pos, Palette.Missile, 10, 2f, 3.5f, 0.5f, 0.1f, 0.2f);

@@ -495,6 +495,90 @@ MonoBehaviour:
     m_Key: levelup_slots_full
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636308486
+    m_Key: perk_side_guns_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308487
+    m_Key: perk_side_guns_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308488
+    m_Key: perk_side_guns_desc2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308489
+    m_Key: perk_kill_blast_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308490
+    m_Key: perk_kill_blast_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308491
+    m_Key: perk_kill_blast_desc2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308492
+    m_Key: perk_cal_blast_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308493
+    m_Key: perk_cal_blast_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308494
+    m_Key: perk_cal_lance_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308495
+    m_Key: perk_cal_lance_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308496
+    m_Key: sector_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308497
+    m_Key: sector_name_belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308498
+    m_Key: sector_name_missiles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308499
+    m_Key: sector_name_stream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308500
+    m_Key: sector_name_giants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308501
+    m_Key: sector_breather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308502
+    m_Key: sector_breather_shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308503
+    m_Key: event_wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308504
+    m_Key: event_salvo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308505
+    m_Key: event_stream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308506
+    m_Key: event_giants
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

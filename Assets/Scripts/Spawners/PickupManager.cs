@@ -78,7 +78,7 @@ public class PickupManager : MonoBehaviour
 
     // ——— Дроп: один ролл на таблицу дропа убитого врага (GDD §4.6) ———
 
-    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size)
+    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
         if (size == AsteroidSize.Small) return; // только средний/крупный
         foreach (var def in config.pickups)
@@ -89,7 +89,7 @@ public class PickupManager : MonoBehaviour
         }
     }
 
-    private void OnMissileDestroyed(Vector3 pos)
+    private void OnMissileDestroyed(Vector3 pos, int chain)
     {
         foreach (var def in config.pickups)
         {
@@ -247,6 +247,15 @@ public class PickupManager : MonoBehaviour
         if (!HasShield) return false;
         ShieldCharges = Mathf.Max(0, ShieldCharges - 1);
         ShipAura.Instance?.PlayShieldBreak(ShieldCharges); // после списания это номер потерянного слоя
+        return true;
+    }
+
+    /// <summary>Восстановить щит до charges ударов; имеющийся больший запас не трогает. true — щит добавлен.</summary>
+    public bool RestoreShield(int charges)
+    {
+        int target = Mathf.Min(charges, MaxShieldCharges);
+        if (ShieldCharges >= target) return false;
+        ShieldCharges = target;
         return true;
     }
 

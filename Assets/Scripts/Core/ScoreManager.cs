@@ -95,7 +95,7 @@ public class ScoreManager : MonoBehaviour
         }
     }
 
-    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size)
+    private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
         int points = size switch
         {
@@ -103,14 +103,14 @@ public class ScoreManager : MonoBehaviour
             AsteroidSize.Medium => config.mediumAsteroidScore,
             _ => config.smallAsteroidScore,
         };
-        AddKill(points);
+        AddKill(points, chain > 0);
     }
 
-    private void OnMissileDestroyed(Vector3 pos) => AddKill(config.missileScore);
+    private void OnMissileDestroyed(Vector3 pos, int chain) => AddKill(config.missileScore, chain > 0);
 
     private void OnMissileTimeout(Vector3 pos) { /* тайм-аут не даёт очков */ }
 
-    private void OnComboEvent(Vector3 pos) => AddKill(config.comboMissileAsteroid, comboBonus: true);
+    private void OnComboEvent(Vector3 pos) => AddKill(config.comboMissileAsteroid);
 
     private void OnNearMiss(Vector3 pos)
     {
@@ -140,11 +140,12 @@ public class ScoreManager : MonoBehaviour
         GameEvents.RaiseOverdrive();
     }
 
-    private void AddKill(int basePoints, bool comboBonus = false)
+    /// <param name="byBlast">Убито взрывом: очки по текущему множителю, но серия и форсаж не растут —
+    /// иначе цепочки взрывов снова сделали бы форсаж вечным.</param>
+    private void AddKill(int basePoints, bool byBlast = false)
     {
         // Каждое уничтожение или пролёт впритирку увеличивает combo counter на 1 (множитель — таблица GDD §5)
-        _combo++;
-        int oldMultiplier = Multiplier;
+        if (!byBlast) _combo++;
         Multiplier = _combo switch
         {
             >= 15 => 5,
@@ -155,9 +156,9 @@ public class ScoreManager : MonoBehaviour
         };
         float perkMul = PerkManager.Instance != null ? PerkManager.Instance.ScoreMultiplier : 1f;
         Score += Mathf.RoundToInt(basePoints * perkMul) * Multiplier;
-        _comboTimer = PerkManager.Instance != null ? PerkManager.Instance.ComboWindow : config.comboWindow;
+        if (!byBlast) _comboTimer = PerkManager.Instance != null ? PerkManager.Instance.ComboWindow : config.comboWindow;
         OnScoreChanged?.Invoke(Score, Multiplier);
-        CheckOverdrive();
+        if (!byBlast) CheckOverdrive();
         // Порог модуля проверяет только GameManager.Update в состоянии Playing: пуля, добившая
         // астероид уже после гибели, открывала выбор поверх экрана смерти и снимала фриз.
 

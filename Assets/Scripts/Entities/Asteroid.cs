@@ -27,6 +27,7 @@ public class Asteroid : Poolable
     private bool _nearMissUsed; // один астероид даёт награду один раз
 
     public AsteroidSize Size => _size;
+    public float Age => _age;
     public event System.Action<Asteroid> Returned;
 
     public override void Release()
@@ -100,14 +101,15 @@ public class Asteroid : Poolable
         }
     }
 
-    /// <summary>Попадание снаряда. Возвращает true, если астероид уничтожен.</summary>
-    public bool Hit(int damage, Vector3 hitPoint)
+    /// <summary>Попадание снаряда или взрыва. Возвращает true, если астероид уничтожен.</summary>
+    /// <param name="chain">Звено цепочки взрывов: 0 = пуля.</param>
+    public bool Hit(int damage, Vector3 hitPoint, int chain = 0)
     {
         if (!_active) return false;
         _hp -= damage;
         if (_hp <= 0)
         {
-            Break();
+            Break(chain);
             return true;
         }
         // Вспышка белым на 1 кадр + тряска позиции (GDD §4.3)
@@ -118,7 +120,7 @@ public class Asteroid : Poolable
         return false;
     }
 
-    private void Break()
+    private void Break(int chain)
     {
         _active = false;
         Vector2 center = transform.position;
@@ -128,7 +130,7 @@ public class Asteroid : Poolable
 
         // Освободить родителя и его место в счётчике ДО выдачи дочерних объектов.
         Release();
-        GameEvents.RaiseAsteroidDestroyed(center, size);
+        GameEvents.RaiseAsteroidDestroyed(center, size, chain);
 
         // Осколки разлетаются из центра со скоростью 2–3 ю/с в противоположных направлениях (GDD §4.3)
         GameConfig.AsteroidSizeDef childDef = GetDef(childSize);

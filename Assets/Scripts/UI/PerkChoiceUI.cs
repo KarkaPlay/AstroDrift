@@ -407,7 +407,7 @@ public class PerkChoiceUI : MonoBehaviour
         {
             var def = _currentOffers[i];
             // Первый раз за забег (стаков 0) — карта с бейджем «НОВОЕ»
-            bool isNew = PerkManager.Instance != null && PerkManager.Instance.GetStacks(def.id) == 0;
+            bool isNew = PerkManager.Instance != null && !PerkManager.Instance.IsUpgrade(def);
             var prefab = isNew && _cardNewPrefab != null ? _cardNewPrefab : _cardPrefab;
             if (prefab == null)
             {
@@ -447,7 +447,9 @@ public class PerkChoiceUI : MonoBehaviour
         if (desc != null)
         {
             var lse = desc.GetComponent<LocalizeStringEvent>();
-            if (lse != null) lse.StringReference = def.desc;
+            bool nextLevel = PerkManager.Instance != null && PerkManager.Instance.GetStacks(def.id) > 0
+                && def.descNextLevel != null && !def.descNextLevel.IsEmpty;
+            if (lse != null) lse.StringReference = nextLevel ? def.descNextLevel : def.desc;
         }
 
         var iconTr = card.transform.Find("Icon");
