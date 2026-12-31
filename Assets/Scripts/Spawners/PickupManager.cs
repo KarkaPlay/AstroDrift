@@ -32,6 +32,7 @@ public class PickupManager : MonoBehaviour
     public float OverdriveTimeLeft { get; private set; }
     /// <summary>Сколько секунд после форсажа заряд ещё не копится.</summary>
     public float OverdriveCooldownLeft { get; private set; }
+    public float OverdriveCooldown01 => _overdriveCooldown > 0f ? Mathf.Clamp01(OverdriveCooldownLeft / _overdriveCooldown) : 0f;
     private float _overdriveCooldown;
     public bool HasShield => ShieldCharges > 0; // механический щит (пикап или rewarded-стартовый, §4.6)
 

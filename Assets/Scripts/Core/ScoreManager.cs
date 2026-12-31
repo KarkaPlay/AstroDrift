@@ -40,6 +40,8 @@ public class ScoreManager : MonoBehaviour
 
     private int _combo;
     private float _comboTimer;
+    /// <summary>Действий серии в счёт следующего форсажа.</summary>
+    public int OverdriveCharge => _overdriveCharge;
     private int _overdriveCharge; // действий серии в счёт следующего форсажа
 
     public System.Action<int, int> OnScoreChanged; // score, multiplier
