@@ -76,7 +76,7 @@ public class GameConfig : ScriptableObject
 
     [Header("Перки и левелапы (GDD §15, Волна 1)")]
     [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: каждый следующий шаг больше прошлого на levelUpTailGrowth")]
-    public int[] levelUpScoreThresholds = { 100, 500, 1200, 2600, 5000, 9000, 15000, 24000, 36000, 50000 };
+    public int[] levelUpScoreThresholds = { 100, 500, 1200, 2600, 5000, 10000, 20000, 36000, 60000, 95000 };
     [Tooltip("На сколько очков растёт шаг между порогами после конца массива")]
     public int levelUpTailGrowth = 4000;
 

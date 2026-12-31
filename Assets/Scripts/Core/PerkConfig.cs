@@ -14,9 +14,9 @@ public class PerkConfig : ScriptableObject
     public int maxModulesPerRun = 5;
     [Tooltip("Среди карт всегда есть улучшение уже установленного модуля, пока его можно улучшать: модуль реально довести до максимума за забег")]
     public bool guaranteeUpgradeOffer = true;
-    public int stubScoreBonus = 500;    // пустой пул: очки, если щит уже есть (без оверлея, без фриза)
+    public int stubScoreBonus = 5000;   // пустой пул: очки, если щит уже есть (без оверлея, без фриза)
     [Tooltip("Пустой пул (сборка готова): до скольких ударов восстанавливается щит. 0 = всегда очки")]
-    public int fullBuildShield = 1;
+    public int fullBuildShield = 0;
     public int rerollPerRun = 1;        // rewarded-рероллов за ЗАБЕГ (не за левелап), GDD §10.1/§15.3
     public int freeRerollsPerRun = 1;   // бесплатных рероллов за ЗАБЕГ (первый — без рекламы), GDD §15.3
     public ModuleTuning modules = new ModuleTuning();

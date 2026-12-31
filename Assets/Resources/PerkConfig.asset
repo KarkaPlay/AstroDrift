@@ -15,8 +15,8 @@ MonoBehaviour:
   offerCount: 3
   maxModulesPerRun: 5
   guaranteeUpgradeOffer: 1
-  stubScoreBonus: 500
-  fullBuildShield: 1
+  stubScoreBonus: 5000
+  fullBuildShield: 0
   rerollPerRun: 1
   freeRerollsPerRun: 1
   modules:
