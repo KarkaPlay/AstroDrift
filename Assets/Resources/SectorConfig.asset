@@ -18,6 +18,8 @@ MonoBehaviour:
   breatherAsteroidFlow: 0.35
   breatherShield: 1
   fixedOpeningSectors: 2
+  mixSpecialsFrom: 6
+  mixSpecialsShare: 0.1
   doubleEventEvery: 5
   sectors:
   - id: belt
@@ -48,6 +50,24 @@ MonoBehaviour:
     asteroidFlow: 0.85
     bigChanceBonus: 0.3
     missileInterval: 1.2
+  - id: mines
+    nameKey: sector_name_mines
+    icon: {fileID: 956355284910600967, guid: 5cd3656691c64c1fb68b1337b9a3abef, type: 3}
+    sectorEvent: 4
+    asteroidFlow: 1
+    bigChanceBonus: 0
+    specialKind: 1
+    specialShare: 0.45
+    missileInterval: 1.2
+  - id: armor
+    nameKey: sector_name_armor
+    icon: {fileID: 940552966602439262, guid: a9b95e8e062246859618c02bd4c684d8, type: 3}
+    sectorEvent: 5
+    asteroidFlow: 0.85
+    bigChanceBonus: 0
+    specialKind: 2
+    specialShare: 0.4
+    missileInterval: 1.1
   wallWaves: 2
   wallInterval: 4.5
   wallHalfWidth: 7.5
@@ -59,6 +79,12 @@ MonoBehaviour:
   giantSpacing: 3.8
   giantGap: 5.5
   giantSpeed: 1.2
+  mineEvery: 3
+  armorWaves: 2
+  armorInterval: 4.5
+  armorSpacing: 2.1
+  armorGap: 4.6
+  armorSpeed: 1.3
   salvoMissiles: 3
   salvoGrowthEvery: 2
   salvoMax: 6

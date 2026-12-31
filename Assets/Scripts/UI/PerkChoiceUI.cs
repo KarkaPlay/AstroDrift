@@ -372,6 +372,7 @@ public class PerkChoiceUI : MonoBehaviour
         var pm = PerkManager.Instance;
         bool limited = pm != null && pm.ModuleSlots > 0;
         _slotsText.text = !limited ? ""
+            : pm.OverchargeOffered ? L10n.Get("levelup_overcharge") ?? ""
             : pm.SlotsFull ? L10n.Get("levelup_slots_full") ?? ""
             : L10n.GetFormatted("levelup_slots", pm.ModulesInstalled, pm.ModuleSlots) ?? "";
     }
@@ -447,9 +448,7 @@ public class PerkChoiceUI : MonoBehaviour
         if (desc != null)
         {
             var lse = desc.GetComponent<LocalizeStringEvent>();
-            bool nextLevel = PerkManager.Instance != null && PerkManager.Instance.GetStacks(def.id) > 0
-                && def.descNextLevel != null && !def.descNextLevel.IsEmpty;
-            if (lse != null) lse.StringReference = nextLevel ? def.descNextLevel : def.desc;
+            if (lse != null) lse.StringReference = PerkManager.Instance != null ? PerkManager.Instance.DescriptionFor(def) : def.desc;
         }
 
         var iconTr = card.transform.Find("Icon");

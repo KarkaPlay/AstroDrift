@@ -50,6 +50,18 @@ MonoBehaviour:
     type: 1
     id: SpreadShot
     implementedInWave1: 1
+  - pilotLevel: 3
+    type: 0
+    id: Ricochet
+    implementedInWave1: 1
+  - pilotLevel: 5
+    type: 0
+    id: NearMissReactor
+    implementedInWave1: 1
+  - pilotLevel: 6
+    type: 0
+    id: WingDrone
+    implementedInWave1: 1
   - pilotLevel: 4
     pilotLevelBefore112: 3
     type: 0

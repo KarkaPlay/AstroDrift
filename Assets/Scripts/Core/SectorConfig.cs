@@ -21,8 +21,11 @@ public class SectorConfig : ScriptableObject
     public int breatherShield = 1;
 
     [Header("Секторы")]
-    [Tooltip("Сколько первых секторов идут строго по списку; дальше порядок случайный, без повтора подряд")]
+    [Tooltip("Сколько первых секторов идут строго по списку; дальше порядок случайный: сначала по разу все остальные, потом все вперемешку")]
     public int fixedOpeningSectors = 2;
+    [Tooltip("С какого сектора (счёт с 0) взрывные и бронированные камни попадаются везде. 0 = никогда")]
+    public int mixSpecialsFrom = 6;
+    [Tooltip("Доля каждого из двух видов в таком секторе")] [Range(0f, 0.5f)] public float mixSpecialsShare = 0.1f;
     [Tooltip("Каждый N-й сектор заканчивается двумя событиями сразу. 0 = никогда")]
     public int doubleEventEvery = 5;
     public SectorDef[] sectors = Array.Empty<SectorDef>();
@@ -42,6 +45,16 @@ public class SectorConfig : ScriptableObject
     public float giantGap = 5.5f;
     public float giantSpeed = 1.2f;
 
+    [Header("Минная стена: каждый N-й камень взрывной")]
+    public int mineEvery = 3;
+
+    [Header("Броневая стена")]
+    public int armorWaves = 2;
+    public float armorInterval = 4.5f;
+    public float armorSpacing = 2.1f;
+    public float armorGap = 4.6f;
+    public float armorSpeed = 1.3f;
+
     [Header("Залп ракет")]
     public int salvoMissiles = 3;
     [Tooltip("Ещё одна ракета в залпе каждые N секторов")] public int salvoGrowthEvery = 2;
@@ -55,7 +68,7 @@ public class SectorConfig : ScriptableObject
     [Tooltip("Насколько широко рассыпан поток, градусов в каждую сторону")] public float streamHalfAngle = 45f;
 }
 
-public enum SectorEvent { Wall, Salvo, SideStream, Giants }
+public enum SectorEvent { Wall, Salvo, SideStream, Giants, Mines, Armor }
 
 [Serializable]
 public class SectorDef
@@ -66,5 +79,7 @@ public class SectorDef
     public SectorEvent sectorEvent;
     [Tooltip("Множитель потока и лимита астероидов")] public float asteroidFlow = 1f;
     [Tooltip("Прибавка к доле крупных астероидов")] public float bigChanceBonus;
+    [Tooltip("Особые камни сектора и их доля среди средних и крупных")] public AsteroidKind specialKind;
+    [Range(0f, 1f)] public float specialShare;
     [Tooltip("Множитель паузы между ракетами: меньше 1 = ракеты чаще")] public float missileInterval = 1f;
 }

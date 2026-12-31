@@ -143,7 +143,9 @@ public class AsteroidSpawner : MonoBehaviour
 
     /// <summary>Стена поперёк курса с одним просветом (событие сектора). Лимит поля не учитывает:
     /// обычный поток сам остановится, пока стена не разойдётся.</summary>
-    public void SpawnWall(AsteroidSize size, float halfWidth, float spacing, float gap, float speed)
+    /// <param name="kindEvery">Особый каждый N-й камень стены, остальные обычные.</param>
+    public void SpawnWall(AsteroidSize size, float halfWidth, float spacing, float gap, float speed,
+                          AsteroidKind kind = AsteroidKind.Normal, int kindEvery = 1)
     {
         Vector2 forward = ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.up : Vector2.up;
         Vector2 across = new Vector2(-forward.y, forward.x);
@@ -151,10 +153,12 @@ public class AsteroidSpawner : MonoBehaviour
         float edge = ScreenBounds.HalfWidth(cam) * Mathf.Abs(forward.x) + ScreenBounds.HalfHeight(cam) * Mathf.Abs(forward.y);
         Vector2 centre = (Vector2)cam.transform.position + forward * (edge + Def(size).radius * 1.4f);
         float gapAt = Random.Range(-0.5f, 0.5f) * halfWidth;
+        int n = 0;
         for (float x = -halfWidth; x <= halfWidth; x += Mathf.Max(0.5f, spacing))
         {
             if (Mathf.Abs(x - gapAt) < gap * 0.5f) continue;
-            SpawnAt(size, centre + across * x, -forward, speed);
+            bool special = n++ % Mathf.Max(1, kindEvery) == 0;
+            SpawnAt(size, centre + across * x, -forward, speed, 0f, special ? kind : AsteroidKind.Normal);
         }
     }
 
@@ -196,7 +200,9 @@ public class AsteroidSpawner : MonoBehaviour
         if (spawnPos == Vector2.zero) return; // не нашли свободную точку
         Vector2 dir = DirectionFrom(spawnPos, shipPos);
 
-        SpawnAt(size, spawnPos, dir.normalized, speed);
+        // Взрывной камень всегда средний: зона взрыва одна, и её проще запомнить.
+        AsteroidKind kind = sector != null ? sector.RollKind(size) : AsteroidKind.Normal;
+        SpawnAt(kind == AsteroidKind.Explosive ? AsteroidSize.Medium : size, spawnPos, dir.normalized, speed, 0f, kind);
     }
 
     /// <summary>Поток сбоку: камни летят параллельно, а не в корабль, поэтому сквозь него можно пройти.</summary>
@@ -249,13 +255,14 @@ public class AsteroidSpawner : MonoBehaviour
         return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
     }
 
-    private void SpawnAt(AsteroidSize size, Vector2 pos, Vector2 dir, float speed = 0f, float angular = 0f)
+    private void SpawnAt(AsteroidSize size, Vector2 pos, Vector2 dir, float speed = 0f, float angular = 0f,
+                         AsteroidKind kind = AsteroidKind.Normal)
     {
         if (speed <= 0f) speed = Random.Range(0.5f, 2f);
         if (angular <= 0f) angular = Random.Range(20f, 90f);
         var pool = PoolFor(size);
         var asteroid = pool.Get() as Asteroid;
-        asteroid.Spawn(size, pos, dir, speed, angular, difficulty.BonusHpAt(_elapsed));
+        asteroid.Spawn(size, pos, dir, speed, angular, difficulty.BonusHpAt(_elapsed), kind);
         _activeCount++;
     }
 

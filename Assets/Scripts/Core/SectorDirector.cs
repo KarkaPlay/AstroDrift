@@ -25,6 +25,7 @@ public class SectorDirector : MonoBehaviour
     private readonly List<RunningEvent> _events = new List<RunningEvent>();
     private int _defIndex = -1;
     private int _nextDefIndex = -1; // выбран заранее: HUD показывает, что будет дальше
+    private readonly List<int> _bag = new List<int>(); // секторы, которых в этом круге ещё не было
     private float _phaseStart;
     private bool _started;
 
@@ -53,6 +54,8 @@ public class SectorDirector : MonoBehaviour
         SectorEvent.Wall => "event_wall",
         SectorEvent.Salvo => "event_salvo",
         SectorEvent.SideStream => "event_stream",
+        SectorEvent.Mines => "event_mines",
+        SectorEvent.Armor => "event_armor",
         _ => "event_giants",
     };
 
@@ -70,6 +73,22 @@ public class SectorDirector : MonoBehaviour
     public float AsteroidCap => Def == null ? 1f : StreamFrom.HasValue ? _config.streamFlow : Def.asteroidFlow;
 
     public float BigChanceBonus => Def != null ? Def.bigChanceBonus : 0f;
+
+    /// <summary>Вид следующего камня обычного потока.</summary>
+    public AsteroidKind RollKind(AsteroidSize size)
+    {
+        if (Def == null || size == AsteroidSize.Small || CurrentPhase == Phase.Breather) return AsteroidKind.Normal;
+        AsteroidKind kind = AsteroidKind.Normal;
+        if (Random.value < Def.specialShare) kind = Def.specialKind;
+        else if (_config.mixSpecialsFrom > 0 && SectorIndex >= _config.mixSpecialsFrom)
+        {
+            float roll = Random.value;
+            if (roll < _config.mixSpecialsShare) kind = AsteroidKind.Explosive;
+            else if (roll < _config.mixSpecialsShare * 2f) kind = AsteroidKind.Armored;
+        }
+        return kind;
+    }
+
     public float MissileInterval => Def != null ? Mathf.Max(0.1f, Def.missileInterval) : 1f;
     public bool MissilesPaused => Def != null && CurrentPhase == Phase.Breather;
 
@@ -87,6 +106,7 @@ public class SectorDirector : MonoBehaviour
     public void ResetRun()
     {
         _events.Clear();
+        _bag.Clear();
         _started = false;
         _defIndex = -1;
         _nextDefIndex = -1;
@@ -132,10 +152,17 @@ public class SectorDirector : MonoBehaviour
     {
         int count = _config.sectors.Length;
         if (index < _config.fixedOpeningSectors) return index % count;
-        if (count == 1) return 0;
-        // Любой, кроме предыдущего
-        int pick = Random.Range(0, previous >= 0 ? count - 1 : count);
-        return previous >= 0 && pick >= previous ? pick + 1 : pick;
+        if (_bag.Count == 0)
+        {
+            // Первый круг без вступительных секторов: их игрок только что прошёл.
+            int first = index == _config.fixedOpeningSectors && index < count ? index : 0;
+            for (int i = first; i < count; i++) _bag.Add(i);
+        }
+        int at = Random.Range(0, _bag.Count);
+        if (_bag[at] == previous && _bag.Count > 1) at = (at + 1) % _bag.Count;
+        int pick = _bag[at];
+        _bag.RemoveAt(at);
+        return pick;
     }
 
     private void EnterPhase(Phase phase)
@@ -177,6 +204,8 @@ public class SectorDirector : MonoBehaviour
             left = kind switch
             {
                 SectorEvent.Wall => _config.wallWaves,
+                SectorEvent.Mines => _config.wallWaves,
+                SectorEvent.Armor => _config.armorWaves,
                 SectorEvent.Giants => _config.giantWaves,
                 _ => Mathf.Min(_config.salvoMax, _config.salvoMissiles + growth),
             },
@@ -203,6 +232,16 @@ public class SectorDirector : MonoBehaviour
                 case SectorEvent.Wall:
                     _asteroids.SpawnWall(AsteroidSize.Medium, _config.wallHalfWidth, _config.wallSpacing, _config.wallGap, _config.wallSpeed);
                     e.timer = _config.wallInterval;
+                    break;
+                case SectorEvent.Mines:
+                    _asteroids.SpawnWall(AsteroidSize.Medium, _config.wallHalfWidth, _config.wallSpacing, _config.wallGap, _config.wallSpeed,
+                        AsteroidKind.Explosive, _config.mineEvery);
+                    e.timer = _config.wallInterval;
+                    break;
+                case SectorEvent.Armor:
+                    _asteroids.SpawnWall(AsteroidSize.Medium, _config.wallHalfWidth, _config.armorSpacing, _config.armorGap, _config.armorSpeed,
+                        AsteroidKind.Armored);
+                    e.timer = _config.armorInterval;
                     break;
                 case SectorEvent.Giants:
                     _asteroids.SpawnWall(AsteroidSize.Large, _config.wallHalfWidth, _config.giantSpacing, _config.giantGap, _config.giantSpeed);

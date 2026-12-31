@@ -61,6 +61,12 @@ public class GameConfig : ScriptableObject
     public int nearMissScore = 25;
     [Tooltip("Впритирку: астероид моложе этого возраста не засчитывается (осколки у носа), сек")]
     public float nearMissMinAge = 0.6f;
+
+    [Header("Особые камни")]
+    [Tooltip("Взрывной камень: радиус взрыва. Он же нарисован вокруг камня")] public float explosiveRadius = 1.9f;
+    [Tooltip("Сколько секунд от попадания до взрыва")] public float explosiveFuse = 0.35f;
+    public int explosiveDamage = 4;
+    [Tooltip("Бронированный камень: прибавка к прочности")] public int armorBonusHp = 5;
     [Tooltip("Форсаж: сколько действий серии его заряжают. Обрыв серии сбрасывает заряд. 0 = выключен")]
     public int overdriveCharge = 15;
     [Tooltip("Форсаж: сколько секунд после окончания заряд не копится")]

@@ -280,7 +280,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>Попадание по кораблю = смерть (1 HP); щит поглощает 1 удар (GDD §4.6/§10.1).</summary>
-    public void OnShipHit(ShipController ship, Collider2D other)
+    public void OnShipHit(ShipController ship, Collider2D other, string cause = null)
     {
         if (State != GameState.Playing) return;
         // Механический щит (пикап Shield / rewarded-стартовый): поглощает 1 удар, стак 1
@@ -301,7 +301,7 @@ public class GameManager : MonoBehaviour
 
         // ТЗ §2.3: забег как единица (death_screen_shown — про экран, они в паре 1:1).
         // cause по коллайдеру: у Asteroid/Missile различимые компоненты; иначе "other" (не ронять лог).
-        string cause = other != null && other.GetComponent<Missile>() != null ? "missile"
+        cause ??= other != null && other.GetComponent<Missile>() != null ? "missile"
             : other != null && other.GetComponent<Asteroid>() != null ? "asteroid" : "other";
         LogRunEnded(cause);
 
