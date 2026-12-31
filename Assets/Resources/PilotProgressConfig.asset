@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff0e4367b9d54c4c806a14174cf7747, type: 3}
   m_Name: PilotProgressConfig
   m_EditorClassIdentifier: Assembly-CSharp::PilotProgressConfig
-  xpPerScoreDivisor: 2
+  xpPerSqrtScore: 10
   unlocks:
   - pilotLevel: 0
     type: 0
@@ -42,11 +42,13 @@ MonoBehaviour:
     type: 1
     id: SpreadShot
     implementedInWave1: 1
-  - pilotLevel: 3
+  - pilotLevel: 4
+    pilotLevelBefore112: 3
     type: 0
     id: BiggerBullets
     implementedInWave1: 1
-  - pilotLevel: 4
+  - pilotLevel: 7
+    pilotLevelBefore112: 4
     type: 0
     id: ScoreMultiplier
     implementedInWave1: 1
@@ -58,7 +60,8 @@ MonoBehaviour:
     type: 1
     id: Shield
     implementedInWave1: 1
-  - pilotLevel: 5
+  - pilotLevel: 10
+    pilotLevelBefore112: 5
     type: 0
     id: MissileJammer
     implementedInWave1: 1

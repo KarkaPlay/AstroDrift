@@ -30,7 +30,6 @@ public class GameConfig : ScriptableObject
     public float asteroidDespawnMargin = 8f;    // деспавн: orthoSize + 8
     public float firstAsteroidDelay = 1f;       // не раньше безопасной зоны систем
     public float minSpawnDistance = 2.5f;       // мин. дистанция между спавнами
-    public int maxAsteroids = 15;               // лимит
     [Range(0f, 1f)] public float asteroidFrontBias = 0.8f;
     [Range(0f, 180f)] public float asteroidFrontHalfAngle = 25f;
     public float hitFlashTime = 0.03f;          // вспышка белым (≈1 кадр)
@@ -64,24 +63,28 @@ public class GameConfig : ScriptableObject
     public float nearMissMinAge = 0.6f;
     [Tooltip("Форсаж: на каком числе действий серии включается первый раз. 0 = выключен")]
     public int overdriveComboStart = 8;
-    [Tooltip("Форсаж: через сколько действий той же серии включается повторно")]
-    public int overdriveComboStep = 12;
+    [Tooltip("Форсаж: сколько действий той же серии нужно для повторного включения. Пока форсаж активен, действия не считаются")]
+    public int overdriveComboStep = 20;
     [Tooltip("Форсаж: длительность ускоренного веерного огня, сек")]
     public float overdriveDuration = 4f;
 
     [Header("Первые забеги (v1.11)")]
-    [Tooltip("Сколько первых забегов после установки начинаются с одним бесплатным щитом. 0 = выключено")]
+    [Tooltip("Сколько первых забегов после установки начинаются с бесплатным щитом. 0 = выключено")]
     public int noviceShieldRuns = 5;
+    [Tooltip("Сколько ударов держит щит первых забегов (в пределах PickupConfig.maxShieldCharges)")]
+    public int noviceShieldCharges = 2;
 
     [Header("Перки и левелапы (GDD §15, Волна 1)")]
-    [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: следующий = последний + (последняя разница + 1000)")]
-    public int[] levelUpScoreThresholds = { 200, 600, 1500, 5000, 8000, 12000, 17000, 23000, 30000 };
+    [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: каждый следующий шаг больше прошлого на levelUpTailGrowth")]
+    public int[] levelUpScoreThresholds = { 200, 500, 1000, 1900, 3300, 5500, 9500, 16000, 25000, 36000 };
+    [Tooltip("На сколько очков растёт шаг между порогами после конца массива")]
+    public int levelUpTailGrowth = 2000;
 
     [Header("Rewarded: стартовый щит (GDD §10.1/§4.6)")]
     [Tooltip("false = точка выключена целиком (кнопки нет)")]
     public bool startShieldDailyRewarded = true;
     [Tooltip("Гейт пилота: кнопка не показывается при уровне ниже")]
-    public int startShieldUnlockPilotLevel = 8;
+    public int startShieldUnlockPilotLevel = 3;
 
     [Header("Смерть (GDD §7)")]
     public float deathSlowmoScale = 0.3f;       // Time.timeScale

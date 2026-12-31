@@ -215,9 +215,10 @@ public class PickupManager : MonoBehaviour
         int activeStacks = CountStacks(type);
         if (activeStacks >= StackCap(type))
         {
-            // На cap повторный pickup продлевает стак, который истёк бы первым.
+            // На cap повтор обновляет стак, который истёк бы первым. Время не складывается:
+            // иначе частые форсажи и пикапы копили усиление без конца.
             int nearestExpiry = FindNearestExpiryStack(type);
-            if (nearestExpiry >= 0) _effects[nearestExpiry].timeLeft += Mathf.Max(0f, duration);
+            if (nearestExpiry >= 0) _effects[nearestExpiry].timeLeft = Mathf.Max(_effects[nearestExpiry].timeLeft, duration);
             ApplyEffectState(type);
             return;
         }

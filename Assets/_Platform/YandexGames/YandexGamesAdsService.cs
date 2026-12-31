@@ -35,15 +35,7 @@ public sealed class YandexGamesAdsService : IAdsService, IDisposable
 
     public YandexGamesAdsService()
     {
-        YG2.onOpenInterAdv += OnInterOpened;
-        YG2.onCloseInterAdv += OnInterClosed;
-        YG2.onErrorInterAdv += OnInterClosed;
-
-        YG2.onOpenRewardedAdv += OnRewardedOpened;
-        YG2.onRewardAdv += OnReward;
-        YG2.onCloseRewardedAdv += OnRewardedClosed;
-        YG2.onErrorRewardedAdv += OnRewardedError;
-
+        SubscribeToAdEvents();
         if (YG2.isSDKEnabled) KeepStickyActive();
         else YG2.onGetSDKData += OnSdkReady;
 
@@ -54,6 +46,29 @@ public sealed class YandexGamesAdsService : IAdsService, IDisposable
 
     public void Dispose()
     {
+        UnsubscribeFromAdEvents();
+        YG2.onGetSDKData -= OnSdkReady;
+    }
+
+    /// <summary>
+    /// Подписка без дублей, повторяется перед каждым показом. В редакторе YG2.Initialize обнуляет
+    /// события плагина и стоит на том же BeforeSceneLoad, что и установщик сервиса, а порядок между
+    /// ними Unity не гарантирует: подписка из Awake/конструктора могла пропасть, и награда не доходила.
+    /// </summary>
+    private void SubscribeToAdEvents()
+    {
+        UnsubscribeFromAdEvents();
+        YG2.onOpenInterAdv += OnInterOpened;
+        YG2.onCloseInterAdv += OnInterClosed;
+        YG2.onErrorInterAdv += OnInterClosed;
+        YG2.onOpenRewardedAdv += OnRewardedOpened;
+        YG2.onRewardAdv += OnReward;
+        YG2.onCloseRewardedAdv += OnRewardedClosed;
+        YG2.onErrorRewardedAdv += OnRewardedError;
+    }
+
+    private void UnsubscribeFromAdEvents()
+    {
         YG2.onOpenInterAdv -= OnInterOpened;
         YG2.onCloseInterAdv -= OnInterClosed;
         YG2.onErrorInterAdv -= OnInterClosed;
@@ -61,7 +76,6 @@ public sealed class YandexGamesAdsService : IAdsService, IDisposable
         YG2.onRewardAdv -= OnReward;
         YG2.onCloseRewardedAdv -= OnRewardedClosed;
         YG2.onErrorRewardedAdv -= OnRewardedError;
-        YG2.onGetSDKData -= OnSdkReady;
     }
 
     private void OnSdkReady()
@@ -86,6 +100,7 @@ public sealed class YandexGamesAdsService : IAdsService, IDisposable
         _interShowing = true;
         _interOpened = false;
         Debug.Log("[YandexGames] Показ interstitial…");
+        SubscribeToAdEvents();
         YG2.InterstitialAdvShow();
 
         _watchdog = YandexGamesRuntime.Ensure().RunAfter(InterstitialOpenWatchdog, () =>
@@ -139,6 +154,7 @@ public sealed class YandexGamesAdsService : IAdsService, IDisposable
 
         try
         {
+            SubscribeToAdEvents();
             YG2.RewardedAdvShow(rewardId);
         }
         catch (Exception ex)

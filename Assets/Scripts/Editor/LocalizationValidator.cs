@@ -112,6 +112,7 @@ public static class LocalizationValidator
         "run_level_up",
         "level_up_line",    // GameUI — капшн LevelCard при левел-апе (§8)
         "pilot_level_label",
+        "levelup_slots", "levelup_slots_full", // PerkChoiceUI — места для модулей (v1.12)
         "current_label",    // UpgradeScreenBuilder — подпись текущего уровня на шкале «ПРОКАЧКА»
     };
 

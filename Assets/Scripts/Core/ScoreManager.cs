@@ -122,10 +122,20 @@ public class ScoreManager : MonoBehaviour
     private void ResetOverdriveThreshold()
         => _nextOverdriveCombo = config != null ? config.overdriveComboStart : 0;
 
+    private void PushOverdriveThreshold()
+        => _nextOverdriveCombo = _combo + Mathf.Max(1, config.overdriveComboStep);
+
     private void CheckOverdrive()
     {
-        if (config == null || config.overdriveComboStart <= 0 || _combo < _nextOverdriveCombo) return;
-        _nextOverdriveCombo = _combo + Mathf.Max(1, config.overdriveComboStep);
+        if (config == null || config.overdriveComboStart <= 0) return;
+        // Активный форсаж не заряжает следующий: иначе с первой минуты он не выключался совсем.
+        if (PickupManager.Instance != null && PickupManager.Instance.OverdriveTimeLeft > 0f)
+        {
+            PushOverdriveThreshold();
+            return;
+        }
+        if (_combo < _nextOverdriveCombo) return;
+        PushOverdriveThreshold();
         Overdrives++;
         GameEvents.RaiseOverdrive();
     }

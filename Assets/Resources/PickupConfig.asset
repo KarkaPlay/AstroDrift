@@ -16,8 +16,8 @@ MonoBehaviour:
   pickupBlinkLastSeconds: 2
   pickupRadius: 0.35
   maxActiveEffects: 2
-  maxRapidFireStacks: 2
-  maxSpreadShotStacks: 3
+  maxRapidFireStacks: 1
+  maxSpreadShotStacks: 2
   maxShieldCharges: 3
   rapidFireIntervalMultiplier: 0.5
   minimumFireInterval: 0.08

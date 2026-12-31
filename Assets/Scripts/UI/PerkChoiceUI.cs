@@ -33,6 +33,8 @@ public class PerkChoiceUI : MonoBehaviour
     private bool _rerollBound;
     private Coroutine _rerollBtnRoutine;
     private bool _rerollCardsSettled;
+    private TextMeshProUGUI _slotsText;
+    private const float SlotsLineOffset = 52f; // строка сразу под «ВЫБЕРИ УЛУЧШЕНИЕ»
 
     private const float CardW = 960f, CardH = 250f, CardGap = 30f;
     private static string CaptionAdKey => AdsFlow.RewardIsFree ? "reroll_caption_no_ad" : "reroll_caption";
@@ -327,11 +329,51 @@ public class PerkChoiceUI : MonoBehaviour
         cg.blocksRaycasts = false;
         cg.interactable = false;
 
+        RefreshSlotsLine();
         RebuildCards();          // карты создаются сразу, stagger — внутри CardSlideIn (unscaled)
         ApplyRerollVisibilityImmediate();
 
         if (_showRoutine != null) StopCoroutine(_showRoutine);
         _showRoutine = StartCoroutine(ShowRoutine());
+    }
+
+    /// <summary>«МОДУЛИ НА КОРАБЛЕ: 2 ИЗ 4»: без этой строки игрок не узнает, что модуль занимает место.
+    /// Нода — двойник подписи LevelUpChoose (шрифт, цвет, наклон) строкой ниже.</summary>
+    private void RefreshSlotsLine()
+    {
+        if (_slotsText == null)
+        {
+            var label = FindTmp(_panel.transform, "LevelUpChoose");
+            if (label == null) return;
+            var src = label.rectTransform;
+            var go = new GameObject("LevelUpSlots", typeof(RectTransform));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(src.parent, false);
+            rt.SetSiblingIndex(src.GetSiblingIndex() + 1);
+            rt.anchorMin = src.anchorMin;
+            rt.anchorMax = src.anchorMax;
+            rt.pivot = src.pivot;
+            rt.sizeDelta = src.sizeDelta;
+            rt.localRotation = src.localRotation;
+            rt.anchoredPosition = src.anchoredPosition - new Vector2(0f, SlotsLineOffset);
+
+            _slotsText = go.AddComponent<TextMeshProUGUI>();
+            _slotsText.font = label.font;
+            _slotsText.fontSharedMaterial = label.fontSharedMaterial;
+            _slotsText.color = label.color;
+            _slotsText.alignment = label.alignment;
+            _slotsText.textWrappingMode = label.textWrappingMode;
+            _slotsText.enableAutoSizing = true;
+            _slotsText.fontSizeMin = 20f;
+            _slotsText.fontSizeMax = 30f;
+            _slotsText.raycastTarget = false;
+        }
+
+        var pm = PerkManager.Instance;
+        bool limited = pm != null && pm.ModuleSlots > 0;
+        _slotsText.text = !limited ? ""
+            : pm.SlotsFull ? L10n.Get("levelup_slots_full") ?? ""
+            : L10n.GetFormatted("levelup_slots", pm.ModulesInstalled, pm.ModuleSlots) ?? "";
     }
 
     private IEnumerator ShowRoutine()

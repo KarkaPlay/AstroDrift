@@ -487,6 +487,14 @@ MonoBehaviour:
     m_Key: shield_caption_free
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636308484
+    m_Key: levelup_slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308485
+    m_Key: levelup_slots_full
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

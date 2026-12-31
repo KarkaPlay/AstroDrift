@@ -166,16 +166,44 @@ public class UpgradeScreenBuilder : MonoBehaviour
         if (summaryHint != null) summaryHint.text = L10n.Get("upgrade_auto_hint");
         if (rewardsLabel != null) rewardsLabel.text = L10n.Get("upgrade_rewards");
         if (summaryFill != null) UiProgressBar.Set(summaryFill, complete ? 1f : progress01);
+        // Готовые награды стоят не на каждом уровне: показываем ближайшую, а не пустой следующий уровень.
+        int nextLevel = NextRewardLevel(level, entries);
         var titles = new List<string>();
         foreach (var entry in entries)
         {
-            if (entry == null || entry.pilotLevel != level + 1) continue;
+            if (entry == null || entry.pilotLevel != nextLevel) continue;
+            if (!entry.implementedInWave1 && HasReadyReward(nextLevel, entries)) continue;
             ResolveDisplay(entry, out var title, out var desc, out var icon, out var tint);
             titles.Add(title + (entry.implementedInWave1 ? "" : " · " + L10n.Get("upgrade_soon")));
         }
         if (summaryNext != null) summaryNext.text = complete ? L10n.Get("upgrade_tree_complete")
-            : L10n.Get("upgrade_next_reward") + "\n" + string.Join(" · ", titles);
+            : L10n.Get("upgrade_next_reward") + "\n" + string.Join(" · ", titles)
+              + (nextLevel > level + 1 ? " · " + L10n.GetFormatted("upgrade_pilot_level", nextLevel) : "");
     }
+
+    /// <summary>Ближайший уровень с готовой и ещё закрытой наградой; готовых нет — ближайший с любой записью.</summary>
+    private int NextRewardLevel(int level, UnlockEntry[] entries)
+    {
+        int ready = int.MaxValue, any = int.MaxValue;
+        foreach (var e in entries)
+        {
+            if (e == null || e.pilotLevel <= level) continue;
+            any = Mathf.Min(any, e.pilotLevel);
+            if (e.implementedInWave1 && !IsOpen(e, level)) ready = Mathf.Min(ready, e.pilotLevel);
+        }
+        return ready != int.MaxValue ? ready : any;
+    }
+
+    private bool HasReadyReward(int level, UnlockEntry[] entries)
+    {
+        foreach (var e in entries)
+            if (e != null && e.pilotLevel == level && e.implementedInWave1) return true;
+        return false;
+    }
+
+    /// <summary>Награда открыта уровнем или сохранена за игроком с версии до 1.12.</summary>
+    private bool IsOpen(UnlockEntry entry, int pilotLevel)
+        => entry.pilotLevel <= pilotLevel || (progress != null && progress.IsUnlocked(entry.id));
 
     // ————————————— строки и узлы —————————————
 
@@ -200,7 +228,7 @@ public class UpgradeScreenBuilder : MonoBehaviour
             for (int i = 0; i < list.Count; i++)
             {
                 if (list[i] == null) continue;
-                BuildCard(cardsRt, list[i], level <= pilotLevel);
+                BuildCard(cardsRt, list[i], IsOpen(list[i], pilotLevel));
                 cards++;
             }
 

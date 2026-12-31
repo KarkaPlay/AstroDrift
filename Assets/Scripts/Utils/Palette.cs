@@ -58,6 +58,13 @@ public static class Palette
         return new Color(v, v, v, 1f);
     }
 
+    /// <summary>Прочный астероид теплее обычного: игрок видит, что камень держит больше попаданий.</summary>
+    public static Color AsteroidShade(float t, int bonusHp)
+    {
+        Color grey = AsteroidShade(t);
+        return Color.Lerp(grey, new Color(0.66f, 0.47f, 0.30f, 1f), Mathf.Clamp01(bonusHp * 0.35f));
+    }
+
     /// <summary>Цвет текста множителя по уровню (VisualStyle §3.1).</summary>
     public static Color ComboColor(int multiplier)
     {

@@ -11,6 +11,8 @@ using UnityEngine;
 public class PilotProgressManager : MonoBehaviour
 {
     private const string XpKey = "AstroDrift.PilotXp";
+    /// <summary>Уровень игрока на момент первого запуска v1.12: по нему за ним остаются награды, уехавшие выше.</summary>
+    private const string LegacyLevelKey = "AstroDrift.LevelBefore112";
     private const string StartShieldDateKey = "AstroDrift.StartShieldDate"; // добавление поля (§0.6 миграции)
 
     /// <summary>Уровень, с которого доступна rewarded-точка «стартовый щит» (GameConfig.startShieldUnlockPilotLevel).</summary>
@@ -36,6 +38,7 @@ public class PilotProgressManager : MonoBehaviour
     public int LastRunXp { get; private set; }
     public int LevelBeforeLastRun { get; private set; }
 
+    private int _levelBefore112;
     private int _grantedRunXp; // XP, уже конвертированный из очков текущего забега (на каждой смерти — только дельта)
 
     public void InitFrom(PilotProgressConfig cfg)
@@ -44,6 +47,12 @@ public class PilotProgressManager : MonoBehaviour
         Xp = PlatformServices.Save.GetInt(XpKey, 0); // гейт совместимости: нет ключа → XP = 0, уровень = 0
         PilotLevel = LevelFromXp(Xp);
         RunStartXp = Xp;
+        if (!PlatformServices.Save.HasKey(LegacyLevelKey))
+        {
+            PlatformServices.Save.SetInt(LegacyLevelKey, PilotLevel);
+            PlatformServices.Save.Flush();
+        }
+        _levelBefore112 = PlatformServices.Save.GetInt(LegacyLevelKey, 0);
     }
 
     private void Awake()
@@ -78,7 +87,7 @@ public class PilotProgressManager : MonoBehaviour
     public void GrantRunXp(int runScore)
     {
         if (config == null) return;
-        int totalRunXp = runScore / Mathf.Max(1, config.xpPerScoreDivisor);
+        int totalRunXp = config.RunXp(runScore);
         int delta = System.Math.Max(0, totalRunXp - _grantedRunXp);
         LastRunXp = delta;
         LevelBeforeLastRun = PilotLevel;
@@ -121,8 +130,10 @@ public class PilotProgressManager : MonoBehaviour
     {
         Xp = 0;
         PilotLevel = 0;
+        _levelBefore112 = 0;
         ResetRunGrant();
         PlatformServices.Save.SetInt(XpKey, 0);
+        PlatformServices.Save.SetInt(LegacyLevelKey, 0);
         PlatformServices.Save.Flush();
         ApplyResetToConsumers();
     }
@@ -142,7 +153,8 @@ public class PilotProgressManager : MonoBehaviour
         for (int i = 0; i < unlocks.Length; i++)
         {
             if (unlocks[i].id == id)
-                return PilotLevel >= unlocks[i].pilotLevel;
+                return PilotLevel >= unlocks[i].pilotLevel
+                    || (unlocks[i].pilotLevelBefore112 > 0 && _levelBefore112 >= unlocks[i].pilotLevelBefore112);
         }
         return false;
     }

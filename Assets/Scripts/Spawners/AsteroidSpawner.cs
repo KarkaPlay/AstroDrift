@@ -49,7 +49,7 @@ public class AsteroidSpawner : MonoBehaviour
     // При заполненном поле создаём только детей, для которых есть место.
     private void OnSpawnAsteroid(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angular)
     {
-        if (_activeCount >= config.maxAsteroids) return;
+        if (IsFieldFull) return;
         SpawnAt(size, pos, dir, speed, angular);
     }
 
@@ -135,9 +135,11 @@ public class AsteroidSpawner : MonoBehaviour
         }
     }
 
+    private bool IsFieldFull => _activeCount >= difficulty.MaxAsteroidsAt(_elapsed);
+
     private void SpawnFirstOnCourse()
     {
-        if (_activeCount >= config.maxAsteroids) return;
+        if (IsFieldFull) return;
         Vector2 forward = ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.up : Vector2.up;
         // ТЗ v3 (Доработка 1) + адаптив (любой аспект): точка считается от КАМЕРЫ и
         // гарантированно за видимой рамкой — полуширина кадра = ortho·aspect, поэтому
@@ -151,7 +153,7 @@ public class AsteroidSpawner : MonoBehaviour
 
     private void TrySpawn()
     {
-        if (_activeCount >= config.maxAsteroids) return;
+        if (IsFieldFull) return;
 
         // Выбор размера: крупный с вероятностью difficulty.bigAsteroidChance, иначе средний/мелкий
         AsteroidSize size;
@@ -215,7 +217,7 @@ public class AsteroidSpawner : MonoBehaviour
         if (angular <= 0f) angular = Random.Range(20f, 90f);
         var pool = PoolFor(size);
         var asteroid = pool.Get() as Asteroid;
-        asteroid.Spawn(size, pos, dir, speed, angular);
+        asteroid.Spawn(size, pos, dir, speed, angular, difficulty.BonusHpAt(_elapsed));
         _activeCount++;
     }
 
