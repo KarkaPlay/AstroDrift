@@ -24,6 +24,8 @@ public class AsteroidSpawner : MonoBehaviour
     /// <summary>Безопасная зона забега: 1.6 s (первый старт) / 0.6 s (рестарт). ArtDirection §5–§6.</summary>
     public void SetSafeZone(float seconds) => _safeZone = _elapsed + Mathf.Max(0f, seconds); // от текущего момента: после Continue _elapsed не обнуляется
 
+    public bool InSafeZone => _elapsed < _safeZone;
+
     public void Init(GameConfig cfg, DifficultyConfig diff, Camera camera, Transform poolParent)
     {
         config = cfg;
@@ -116,7 +118,7 @@ public class AsteroidSpawner : MonoBehaviour
         _elapsed += Time.deltaTime;
 
         // Безопасная зона (ArtDirection §5/§6): первые 1.6 s старта / 0.6 s рестарта — пустота.
-        if (_elapsed < _safeZone) return;
+        if (InSafeZone) return;
 
         // Первый астероид по курсу, после задержки и окончания безопасной зоны.
         if (!_firstSpawned && _elapsed >= config.firstAsteroidDelay)
@@ -126,7 +128,8 @@ public class AsteroidSpawner : MonoBehaviour
             return;
         }
 
-        float rate = difficulty.AsteroidSpawnRateAt(_elapsed);
+        var sector = SectorDirector.Instance;
+        float rate = difficulty.AsteroidSpawnRateAt(_elapsed) * (sector != null ? sector.AsteroidRate : 1f);
         _spawnTimer -= Time.deltaTime;
         if (_spawnTimer <= 0f)
         {
@@ -135,7 +138,25 @@ public class AsteroidSpawner : MonoBehaviour
         }
     }
 
-    private bool IsFieldFull => _activeCount >= difficulty.MaxAsteroidsAt(_elapsed);
+    private bool IsFieldFull => _activeCount >= Mathf.RoundToInt(difficulty.MaxAsteroidsAt(_elapsed)
+        * (SectorDirector.Instance != null ? SectorDirector.Instance.AsteroidCap : 1f));
+
+    /// <summary>Стена поперёк курса с одним просветом (событие сектора). Лимит поля не учитывает:
+    /// обычный поток сам остановится, пока стена не разойдётся.</summary>
+    public void SpawnWall(AsteroidSize size, float halfWidth, float spacing, float gap, float speed)
+    {
+        Vector2 forward = ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.up : Vector2.up;
+        Vector2 across = new Vector2(-forward.y, forward.x);
+        // Опорная прямая кадра: вся стена за рамкой при любом курсе, а не только её середина.
+        float edge = ScreenBounds.HalfWidth(cam) * Mathf.Abs(forward.x) + ScreenBounds.HalfHeight(cam) * Mathf.Abs(forward.y);
+        Vector2 centre = (Vector2)cam.transform.position + forward * (edge + Def(size).radius * 1.4f);
+        float gapAt = Random.Range(-0.5f, 0.5f) * halfWidth;
+        for (float x = -halfWidth; x <= halfWidth; x += Mathf.Max(0.5f, spacing))
+        {
+            if (Mathf.Abs(x - gapAt) < gap * 0.5f) continue;
+            SpawnAt(size, centre + across * x, -forward, speed);
+        }
+    }
 
     private void SpawnFirstOnCourse()
     {
@@ -157,18 +178,35 @@ public class AsteroidSpawner : MonoBehaviour
 
         // Выбор размера: крупный с вероятностью difficulty.bigAsteroidChance, иначе средний/мелкий
         AsteroidSize size;
-        float bigChance = difficulty.BigAsteroidChanceAt(_elapsed);
+        var sector = SectorDirector.Instance;
+        float bigChance = difficulty.BigAsteroidChanceAt(_elapsed) + (sector != null ? sector.BigChanceBonus : 0f);
         if (Random.value < bigChance) size = AsteroidSize.Large;
         else size = Random.value < 0.6f ? AsteroidSize.Medium : AsteroidSize.Small;
 
         // Скорость в диапазоне фазы
         float speed = Random.Range(difficulty.AsteroidSpeedMinAt(_elapsed), difficulty.AsteroidSpeedMaxAt(_elapsed));
 
+        if (sector != null && sector.StreamFrom.HasValue)
+        {
+            SpawnInStream(size, speed, sector);
+            return;
+        }
+
         Vector2 spawnPos = PickSpawnPosition();
         if (spawnPos == Vector2.zero) return; // не нашли свободную точку
         Vector2 dir = DirectionFrom(spawnPos, shipPos);
 
         SpawnAt(size, spawnPos, dir.normalized, speed);
+    }
+
+    /// <summary>Поток сбоку: камни летят параллельно, а не в корабль, поэтому сквозь него можно пройти.</summary>
+    private void SpawnInStream(AsteroidSize size, float speed, SectorDirector sector)
+    {
+        Vector2 from = sector.StreamFrom.Value;
+        float angle = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg + Random.Range(-sector.StreamHalfAngle, sector.StreamHalfAngle);
+        Vector2 pos = ScreenBounds.PointOutside(cam, cam.transform.position, AngleToVector(angle), Def(size).radius * 1.4f);
+        if (Physics2D.OverlapCircle(pos, Def(size).radius) != null) return;
+        SpawnAt(size, pos, -from, speed * sector.StreamSpeed);
     }
 
     private Vector2 shipPos => ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.position : Vector2.zero;

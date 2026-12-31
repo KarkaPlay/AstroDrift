@@ -37,7 +37,7 @@ public class MissileSpawner : MonoBehaviour
         // UX5.8: пул предупреждений, прогрев = максимум maxMissiles по всем фазам —
         // лимит ракет покрыт, Get() в рантайме не аллоцирует.
         _warningPool = new ObjectPool(CreateWarning, poolParent, difficulty.MaxMissilesOverall());
-        GameEvents.MissileDestroyed += OnMissileGone;
+        GameEvents.MissileDestroyed += OnMissileDestroyed;
         GameEvents.MissileTimeout += OnMissileGone;
         GameEvents.Combo += OnMissileGone;
     }
@@ -54,6 +54,7 @@ public class MissileSpawner : MonoBehaviour
     private Poolable CreateWarning() => MissileWarning.Create(cam, config, transform);
 
     private void OnMissileGone(Vector3 pos) => _activeCount--;
+    private void OnMissileDestroyed(Vector3 pos, int chain) => _activeCount--;
 
     /// <summary>Перезапуск забега: гасим все активные ракеты и предупреждения, сброс таймеров и счётчика.
     /// ReleaseAll не спамит GameEvents — очки/juice при рестарте не нужны.</summary>
@@ -84,10 +85,13 @@ public class MissileSpawner : MonoBehaviour
         float interval = difficulty.MissileIntervalAt(_elapsed);
         if (interval <= 0f) return; // фаза 1 — ракет нет
 
+        var sector = SectorDirector.Instance;
+        if (sector != null && sector.MissilesPaused) return; // передышка между секторами
+
         _timer -= Time.deltaTime;
         if (_timer <= 0f)
         {
-            _timer = interval;
+            _timer = interval * (sector != null ? sector.MissileInterval : 1f);
             TrySpawn();
         }
     }
@@ -96,7 +100,15 @@ public class MissileSpawner : MonoBehaviour
     {
         int max = difficulty.MaxMissilesAt(_elapsed);
         if (_activeCount >= max) return;
+        SpawnFrom(40f);
+    }
 
+    /// <summary>Ракета залпа (событие сектора): приходит с разных сторон, обычный лимит не учитывает.</summary>
+    public void SpawnSalvoMissile(float halfAngle) => SpawnFrom(halfAngle);
+
+    /// <param name="halfAngle">Разброс от направления «за спиной», градусов в каждую сторону.</param>
+    private void SpawnFrom(float halfAngle)
+    {
         // Спавн в задней полусфере: за спиной корабля. Адаптив (любой аспект):
         // точка обязана быть за видимой рамкой — её считает ScreenBounds.PointOutside
         // от КАМЕРЫ (полуширина кадра = ortho·aspect, фиксированный радиус ortho + margin
@@ -104,9 +116,8 @@ public class MissileSpawner : MonoBehaviour
         Vector2 ship = ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.position : Vector2.zero;
         Vector2 forward = ShipController.Instance != null ? (Vector2)ShipController.Instance.transform.up : Vector2.up;
         Vector2 spawnDir = -forward;
-        // Случайный разброс ±40° от «за спиной»
         float baseAngle = Mathf.Atan2(spawnDir.y, spawnDir.x) * Mathf.Rad2Deg;
-        float angle = baseAngle + Random.Range(-40f, 40f);
+        float angle = baseAngle + Random.Range(-halfAngle, halfAngle);
         Vector2 finalDir = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
         Vector2 spawnPos = ScreenBounds.PointOutside(cam, cam.transform.position, finalDir, config.asteroidSpawnMargin);
 

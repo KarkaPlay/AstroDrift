@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:T;src:url("../../Assets/Fonts/Montserrat-BlackItalic.ttf")}@font-face{font-family:B;src:url("../../Assets/Fonts/Montserrat-Bold.ttf")}
+body{margin:0;background:#444;display:flex;gap:24px;width:4416px}.s{position:relative;overflow:hidden;width:1080px;height:1920px;flex:none}.s *{position:absolute;box-sizing:border-box;white-space:nowrap}</style><script>
+// Числа совпадают с OverdriveHudView.cs и OverdriveScreenFx.cs
+const slab=(x,y,w,h,l,c)=>`<div style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${c};clip-path:polygon(${l}px 0,100% 0,calc(100% - ${l}px) 100%,0 100%)"></div>`;
+const rock=(x,y,r)=>`<svg style="left:${x-r}px;top:${y-r}px;width:${2*r}px" viewBox="0 0 256 256"><path fill="#999" d="M92 14 174 22 236 80 240 156 188 230 100 242 26 190 14 94Z"/></svg>`;
+let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function screen(mode,n){const on=mode=='active';let h='';
+if(on)for(let i=0;i<22;i++){let x=R()*1080;if(Math.abs(x-540)<72)continue;h+=`<div style="left:${x}px;top:${R()*1900-200}px;width:${4+R()*6}px;height:${200+R()*280}px;background:#ffd70073"></div>`}
+h+=rock(860,540,60)+rock(220,1180,45)+rock(330,330,55);
+h+=`<svg style="left:510px;top:1290px;width:60px;overflow:visible" viewBox="0 0 60 90"><path fill="#ffd700" d="M20 80 30 ${on?190:80+n*4} 40 80Z"/><path fill="#fff" d="M30 0 60 60 30 90 0 60Z"/>${on?'<path fill="#ffd70073" d="M22 -12 38 -12 72 56 72 70 46 100 14 100 -12 70 -12 56Z"/>':''}</svg>`;
+if(on)h+=`<div style="inset:0;border:26px solid #ffd700"></div>`;
+const X=160,Y=1920-210-92,I=712,st=(I+6)/15,t=on?'#0b0b0b':mode=='cool'?'#8a8a8a':'#fff';
+h+=slab(X,Y,760,92,14,on?'#ffd700':'rgba(5,5,5,.6)');
+h+=`<div style="font:34px T;left:${X+24}px;top:${Y+7}px;color:${n>11&&!on?'#ffd700':t}">ФОРСАЖ</div><div style="font:28px B;right:${1080-X-736}px;top:${Y+11}px;color:${t}">${on?'ТАРАНЬ ВСЁ!':mode=='cool'?'ОСТЫВАЕТ':'РАЗБИВАЙ ПОДРЯД&nbsp; '+n+'/15'}</div>`;
+if(on)h+=slab(X+24,Y+54,I*.7,26,5,'#0b0b0b');else for(let i=0;i<15;i++)h+=slab(X+24+st*i,Y+54,st-6,26,5,i<n?(mode=='cool'?'#8a8a8a':'#ffd700'):'#333');
+h+=`<div style="left:0;bottom:0;width:1080px;height:170px;background:#222;color:#666;font:40px B;text-align:center;line-height:170px">баннер</div>`;
+return `<div class=s style="background:${on?'#332700':'#0a0a0a'}">${h}</div>`}
+document.write(screen('charge',6)+screen('charge',13)+screen('active',0)+screen('cool',8));</script>

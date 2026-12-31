@@ -26,6 +26,7 @@ public class ShipController : MonoBehaviour
     private float _accelDur;      // длительность разгона 0 → target (0 = сразу полная скорость)
     private float _accelT;        // прошло с начала разгона
     private bool _invulnerable;
+    private float _ramBlend; // 0–1: насколько набрана скорость форсажа
     private float _invulnTimer;
     private bool _dead;
 
@@ -50,7 +51,10 @@ public class ShipController : MonoBehaviour
     private float _menuAlpha = 1f;
 
     public bool IsDead => _dead;
-    public bool IsInvulnerable => _invulnerable;
+    public bool IsInvulnerable => _invulnerable || Ramming;
+
+    /// <summary>Форсаж: корабль неуязвим и разбивает всё, чего касается.</summary>
+    public static bool Ramming => PickupManager.Instance != null && PickupManager.Instance.OverdriveTimeLeft > 0f;
 
     /// <summary>Текущий поворот: +1 = влево, −1 = вправо, 0 = прямо (подсказка управления).</summary>
     public int TurnInput { get; private set; }
@@ -242,6 +246,7 @@ public class ShipController : MonoBehaviour
     public void BeginRun(Vector3 startPos, float speed, float accelTime = 0f)
     {
         TurnInput = 0;
+        _ramBlend = 0f;
         _targetSpeed = speed;
         _speed = accelTime > 0f ? 0f : speed;
         _accelDur = Mathf.Max(0f, accelTime);
@@ -382,9 +387,13 @@ public class ShipController : MonoBehaviour
         }
 
         TurnInput = dir;
-        _rb.rotation += dir * EffectiveAngularSpeed * Time.fixedDeltaTime;
+        // Разгон и торможение форсажа плавные: рывок скорости сбивал бы управление.
+        _ramBlend = Mathf.MoveTowards(_ramBlend, Ramming ? 1f : 0f, Time.fixedDeltaTime * 5f);
+        float turnBoost = config != null ? Mathf.Lerp(1f, config.overdriveTurnMultiplier, _ramBlend) : 1f;
+        float speedBoost = config != null ? Mathf.Lerp(1f, config.overdriveSpeedMultiplier, _ramBlend) : 1f;
+        _rb.rotation += dir * EffectiveAngularSpeed * turnBoost * Time.fixedDeltaTime;
         Vector2 forward = transform.up;
-        _rb.linearVelocity = forward * _speed;
+        _rb.linearVelocity = forward * (_speed * speedBoost);
     }
 
     private void Update()
@@ -404,10 +413,17 @@ public class ShipController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (_dead || _invulnerable) return;
+        if (_dead || (_invulnerable && !Ramming)) return;
         // Компонентная проверка вместо тега (надёжнее: тег может потеряться — баг 3).
         var ast = other.GetComponentInParent<Asteroid>();
         var missile = other.GetComponentInParent<Missile>();
+        if (Ramming)
+        {
+            if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
+            if (ast != null) ast.Shatter();
+            else if (missile != null) missile.Hit(int.MaxValue, missile.transform.position);
+            return;
+        }
         if (ast != null || missile != null)
         {
             if (GameManager.Instance != null)

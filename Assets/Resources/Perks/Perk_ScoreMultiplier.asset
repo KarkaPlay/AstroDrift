@@ -33,10 +33,10 @@ MonoBehaviour:
     m_LocalVariables: []
   icon: {fileID: 21300000, guid: 54a0c1c3dcee04b53bac8771c39192fc, type: 3}
   rarity: 0
-  maxStacks: 3
+  maxStacks: 2
   unlockedByDefault: 0
   unlockPilotLevel: 7
-  valuePerStack: 0.25
+  valuePerStack: 0.35
   references:
     version: 2
     RefIds: []

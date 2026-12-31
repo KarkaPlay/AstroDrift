@@ -47,6 +47,7 @@ public class ShipWeapon : MonoBehaviour
         // WeaponEnabled (старт §5): стрельба — на t = startSystemsTime, когда включаются
         // все системы (спавн угроз, HUD). Управление при этом уже с t = 0.
         if (gm == null || gm.State != GameState.Playing || !gm.WeaponEnabled) return;
+        if (ShipController.Ramming) return; // форсаж: таран вместо стрельбы
 
         _cooldown -= Time.deltaTime;
         if (_cooldown <= 0f)
@@ -60,8 +61,17 @@ public class ShipWeapon : MonoBehaviour
     private void Fire()
     {
         var perks = PerkManager.Instance;
-        float speed = perks != null ? perks.BulletSpeed : config.bulletSpeed;
-        int pierce = perks != null ? perks.PierceCount : 0;
+        float baseRadius = Mathf.Max(0.01f, config.bulletRadius);
+        var shot = new Bullet.Shot
+        {
+            speed = perks != null ? perks.BulletSpeed : config.bulletSpeed,
+            life = config.bulletLife,
+            baseRadius = baseRadius,
+            scale = perks != null ? perks.BulletRadius / baseRadius : 1f,
+            damage = perks != null ? perks.BulletDamage : 1,
+            pierce = perks != null ? perks.PierceCount : 0,
+            blastRadius = perks != null ? perks.ImpactBlastRadius : 0f,
+        };
 
         // Spread Shot (пикап §4.6): 3 снаряда веером ±15°; иначе одиночный
         int bulletCount = _spreadStacks > 0 ? 1 + _spreadStacks * 2 : 1;
@@ -69,22 +79,31 @@ public class ShipWeapon : MonoBehaviour
             ? 15f + (_spreadStacks - 1) * _spreadHalfAnglePerAdditionalStack
             : 0f;
         Vector2 baseDir = _ship.transform.up;
-        float bulletRadius = perks != null ? perks.BulletRadius : config.bulletRadius;
         for (int i = 0; i < bulletCount; i++)
         {
-            var bullet = _pool.Get() as Bullet;
             float angle = bulletCount > 1
                 ? Mathf.Lerp(-halfAngle, halfAngle, i / (float)(bulletCount - 1))
                 : 0f;
-            Vector2 dir = Rotate(baseDir, angle);
-            bullet.Spawn(_ship.transform.position + (Vector3)(baseDir * 0.35f), dir,
-                speed, config.bulletLife, pierce, bulletRadius);
+            Launch(baseDir, Rotate(baseDir, angle), shot);
+        }
+
+        // Боковые пушки стреляют тем же снарядом: калибр, пробивание и взрывы работают и на них.
+        int sideGuns = perks != null ? perks.SideGunLevel : 0;
+        if (sideGuns > 0)
+        {
+            Vector2 right = _ship.transform.right;
+            Launch(right, right, shot);
+            Launch(-right, -right, shot);
+            if (sideGuns > 1) Launch(-baseDir, -baseDir, shot);
         }
         AudioManager.Instance?.PlayShot();
 
         // Микро-откат корабля назад (GDD §8)
         _ship.transform.position -= (Vector3)(baseDir * config.bulletKickback);
     }
+
+    private void Launch(Vector2 muzzle, Vector2 dir, in Bullet.Shot shot)
+        => (_pool.Get() as Bullet).Spawn(_ship.transform.position + (Vector3)(muzzle * 0.35f), dir, shot);
 
     private static Vector2 Rotate(Vector2 v, float deg)
     {

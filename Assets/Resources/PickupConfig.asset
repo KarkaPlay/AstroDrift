@@ -15,13 +15,14 @@ MonoBehaviour:
   pickupLifetime: 8
   pickupBlinkLastSeconds: 2
   pickupRadius: 0.35
-  maxActiveEffects: 2
+  maxActiveEffects: 1
   maxRapidFireStacks: 1
-  maxSpreadShotStacks: 2
+  maxSpreadShotStacks: 1
   maxShieldCharges: 3
-  rapidFireIntervalMultiplier: 0.5
+  rapidFireIntervalMultiplier: 0.6
   minimumFireInterval: 0.08
   spreadHalfAnglePerAdditionalStack: 7.5
+  asteroidDropInterval: 22
   maxPickupsOnGround: 4
   pickups:
   - type: 0

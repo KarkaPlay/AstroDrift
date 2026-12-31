@@ -108,8 +108,10 @@ public class PerkManager : MonoBehaviour
         var offers = GenerateOffers();
         if (offers == null || offers.Length == 0)
         {
-            // Пустой пул: заглушка «+500 очков» мгновенно, БЕЗ оверлея и БЕЗ фриза (GDD §15.3)
-            if (ScoreManager.Instance != null)
+            // Сборка готова: щит, а если он уже есть — очки. БЕЗ оверлея и БЕЗ фриза (GDD §15.3)
+            if (PickupManager.Instance != null && PickupManager.Instance.RestoreShield(config.fullBuildShield))
+                AudioManager.Instance?.PlayPickup();
+            else if (ScoreManager.Instance != null)
                 ScoreManager.Instance.AddStubScore(config.stubScoreBonus > 0 ? config.stubScoreBonus : 500);
             return;
         }
@@ -138,7 +140,8 @@ public class PerkManager : MonoBehaviour
             // Гейт пилота (§15.4) — общий с пикапами и экраном прокачки
             if (!p.unlockedByDefault && (pilot == null || !pilot.IsUnlocked(p.id.ToString()))) continue;
             _stacks.TryGetValue(p.id, out int st);
-            if (slotsFull && st == 0) continue; // места заняты: только улучшения установленных модулей
+            if (p.requires != null && (Stacks(p.requires.id) == 0 || ForkTaken(p.requires))) continue;
+            if (slotsFull && !IsUpgrade(p)) continue; // места заняты: только улучшения установленных модулей
             if (st >= p.maxStacks) continue;
             pool.Add(p);
         }
@@ -151,7 +154,9 @@ public class PerkManager : MonoBehaviour
             (pool[i], pool[j]) = (pool[j], pool[i]);
             result[i] = pool[i];
         }
+        if (ModulesInstalled == 0) EnsureFeaturedOffer(result, pool);
         if (config.guaranteeUpgradeOffer) EnsureUpgradeOffer(result, pool);
+        CompleteFork(result, pool);
         return result;
     }
 
@@ -220,17 +225,22 @@ public class PerkManager : MonoBehaviour
 
     private int Stacks(PerkId id) => _stacks.TryGetValue(id, out int s) ? s : 0;
 
-    /// <summary>fireInterval с перком FireRate (−15%/стак). Базовое — из GameConfig (не мутируется).</summary>
+    /// <summary>Цена сильных модулей: калибратор и боковые пушки замедляют стрельбу.</summary>
+    private float ModuleIntervalCost
+        => (Stacks(PerkId.BiggerBullets) > 0 ? config.modules.calibratorInterval : 1f)
+         * (Stacks(PerkId.SideGuns) > 0 ? config.modules.sideGunsInterval : 1f);
+
+    /// <summary>fireInterval с перком FireRate (−20%/стак) и ценой модулей. Базовое — из GameConfig (не мутируется).</summary>
     public float FireInterval => gameConfig != null
-        ? gameConfig.fireInterval * Mathf.Pow(1f + PerkValue(PerkId.FireRate), Stacks(PerkId.FireRate))
+        ? gameConfig.fireInterval * Mathf.Pow(1f + PerkValue(PerkId.FireRate), Stacks(PerkId.FireRate)) * ModuleIntervalCost
         : 0.35f;
 
-    /// <summary>bulletSpeed (+20%/стак).</summary>
+    /// <summary>bulletSpeed (+30%/стак).</summary>
     public float BulletSpeed => gameConfig != null
         ? gameConfig.bulletSpeed * Mathf.Pow(1f + PerkValue(PerkId.BulletSpeed), Stacks(PerkId.BulletSpeed))
         : 18f;
 
-    /// <summary>bulletRadius (+50%/стак, визуал крупнее).</summary>
+    /// <summary>bulletRadius: калибратор вдвое крупнее, вместе с видом пули.</summary>
     public float BulletRadius => gameConfig != null
         ? gameConfig.bulletRadius * Mathf.Pow(1f + PerkValue(PerkId.BiggerBullets), Stacks(PerkId.BiggerBullets))
         : 0.08f;
@@ -251,8 +261,19 @@ public class PerkManager : MonoBehaviour
     /// <summary>Множитель угловой скорости наведения ракет (−40%/стак) — MissileSpawner подставляет в Spawn.</summary>
     public float MissileTurnMultiplier => Mathf.Pow(1f + PerkValue(PerkId.MissileJammer), Stacks(PerkId.MissileJammer));
 
-    /// <summary>Сколько врагов пробивает снаряд (+1/стак).</summary>
-    public int PierceCount => Stacks(PerkId.Piercing);
+    /// <summary>Сколько врагов пробивает снаряд (+1/стак); «Сквозной калибр» проходит почти всё.</summary>
+    public int PierceCount => Stacks(PerkId.Piercing) + (Stacks(PerkId.CalibratorLance) > 0 ? config.modules.lancePierce : 0);
+
+    public int BulletDamage => Stacks(PerkId.BiggerBullets) > 0 ? config.modules.calibratorDamage : 1;
+
+    /// <summary>Радиус взрыва в точке попадания; 0 = снаряд не взрывается.</summary>
+    public float ImpactBlastRadius => Stacks(PerkId.CalibratorBlast) > 0 ? config.modules.impactBlastRadius : 0f;
+
+    /// <summary>Боковые пушки: 1 = пара по бортам, 2 = ещё и кормовая.</summary>
+    public int SideGunLevel => Stacks(PerkId.SideGuns);
+
+    /// <summary>Взрывной заряд: 1 = взрыв при уничтожении, 2 = шире и сбивает ракеты.</summary>
+    public int KillBlastLevel => Stacks(PerkId.ExplosionOnKill);
 
     private float PerkValue(PerkId id)
     {
@@ -269,17 +290,75 @@ public class PerkManager : MonoBehaviour
     {
         if (offers.Length == 0) return;
         for (int i = 0; i < offers.Length; i++)
-            if (Stacks(offers[i].id) > 0) return;
+            if (IsUpgrade(offers[i])) return;
 
         var upgrades = new List<PerkDefinition>();
         for (int i = offers.Length; i < pool.Count; i++)
-            if (Stacks(pool[i].id) > 0) upgrades.Add(pool[i]);
+            if (IsUpgrade(pool[i])) upgrades.Add(pool[i]);
         if (upgrades.Count > 0)
             offers[Random.Range(0, offers.Length)] = upgrades[Random.Range(0, upgrades.Count)];
     }
 
-    /// <summary>Сколько разных модулей установлено в этом забеге.</summary>
-    public int ModulesInstalled => _stacks.Count;
+    /// <summary>Первый выбор забега сразу меняет стрельбу: среди карт есть модуль с featuredFirst.</summary>
+    private static void EnsureFeaturedOffer(PerkDefinition[] offers, List<PerkDefinition> pool)
+    {
+        if (offers.Length == 0) return;
+        for (int i = 0; i < offers.Length; i++)
+            if (offers[i].featuredFirst) return;
+
+        var featured = pool.FindAll(p => p.featuredFirst);
+        if (featured.Count > 0)
+            offers[Random.Range(0, offers.Length)] = featured[Random.Range(0, featured.Count)];
+    }
+
+    /// <summary>Развилка показывается целиком: если выпал один вариант, рядом стоит и второй.</summary>
+    private static void CompleteFork(PerkDefinition[] offers, List<PerkDefinition> pool)
+    {
+        int first = System.Array.FindIndex(offers, p => p.requires != null);
+        if (first < 0) return;
+        var sibling = pool.Find(p => p != offers[first] && p.requires == offers[first].requires);
+        if (sibling == null || System.Array.IndexOf(offers, sibling) >= 0) return;
+        for (int i = 0; i < offers.Length; i++)
+        {
+            if (offers[i].requires != null) continue;
+            offers[i] = sibling;
+            return;
+        }
+    }
+
+    /// <summary>Перк улучшает уже установленный модуль и нового места не занимает.</summary>
+    public bool IsUpgrade(PerkDefinition perk)
+        => perk != null && (perk.requires != null ? Stacks(perk.requires.id) > 0 : Stacks(perk.id) > 0);
+
+    private bool ForkTaken(PerkDefinition module)
+    {
+        var perks = config.perks;
+        for (int i = 0; i < perks.Length; i++)
+            if (perks[i].requires == module && Stacks(perks[i].id) > 0) return true;
+        return false;
+    }
+
+    /// <summary>Сколько разных модулей установлено в этом забеге (варианты развилки места не занимают).</summary>
+    public int ModulesInstalled
+    {
+        get
+        {
+            if (config == null) return _stacks.Count;
+            int count = 0;
+            var perks = config.perks;
+            for (int i = 0; i < perks.Length; i++)
+                if (perks[i].requires == null && Stacks(perks[i].id) > 0) count++;
+            return count;
+        }
+    }
+
+    /// <summary>Сборка строкой для аналитики: «SideGuns:2,BiggerBullets:1,CalibratorBlast:1».</summary>
+    public string BuildSummary()
+    {
+        var parts = new List<string>();
+        foreach (var pair in _stacks) parts.Add(pair.Key + ":" + pair.Value);
+        return string.Join(",", parts);
+    }
 
     /// <summary>Мест для модулей на корабле; 0 = без лимита.</summary>
     public int ModuleSlots => config != null ? Mathf.Max(0, config.maxModulesPerRun) : 0;

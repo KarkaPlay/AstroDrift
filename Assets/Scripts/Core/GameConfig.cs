@@ -61,12 +61,18 @@ public class GameConfig : ScriptableObject
     public int nearMissScore = 25;
     [Tooltip("Впритирку: астероид моложе этого возраста не засчитывается (осколки у носа), сек")]
     public float nearMissMinAge = 0.6f;
-    [Tooltip("Форсаж: на каком числе действий серии включается первый раз. 0 = выключен")]
-    public int overdriveComboStart = 8;
-    [Tooltip("Форсаж: сколько действий той же серии нужно для повторного включения. Пока форсаж активен, действия не считаются")]
-    public int overdriveComboStep = 20;
-    [Tooltip("Форсаж: длительность ускоренного веерного огня, сек")]
+    [Tooltip("Форсаж: сколько действий серии его заряжают. Обрыв серии сбрасывает заряд. 0 = выключен")]
+    public int overdriveCharge = 15;
+    [Tooltip("Форсаж: сколько секунд после окончания заряд не копится")]
+    public float overdriveCooldown = 12f;
+    [Tooltip("Форсаж: сколько секунд корабль неуязвим и таранит всё на пути (стрельба в это время молчит)")]
     public float overdriveDuration = 4f;
+    [Tooltip("Форсаж: во сколько раз корабль быстрее")]
+    public float overdriveSpeedMultiplier = 1.4f;
+    [Tooltip("Форсаж: во сколько раз быстрее поворот, чтобы радиус разворота почти не вырос")]
+    public float overdriveTurnMultiplier = 1.3f;
+    [Tooltip("Форсаж: радиус взрыва в конце, ю. 6 = вся ширина и половина высоты экрана")]
+    public float overdriveBlastRadius = 6f;
 
     [Header("Первые забеги (v1.11)")]
     [Tooltip("Сколько первых забегов после установки начинаются с бесплатным щитом. 0 = выключено")]
@@ -76,9 +82,9 @@ public class GameConfig : ScriptableObject
 
     [Header("Перки и левелапы (GDD §15, Волна 1)")]
     [Tooltip("Пороги перк-левелапов по очкам забега. Если кончились: каждый следующий шаг больше прошлого на levelUpTailGrowth")]
-    public int[] levelUpScoreThresholds = { 200, 500, 1000, 1900, 3300, 5500, 9500, 16000, 25000, 36000 };
+    public int[] levelUpScoreThresholds = { 100, 450, 1100, 2300, 4300, 7500, 12500, 20000, 31000, 46000 };
     [Tooltip("На сколько очков растёт шаг между порогами после конца массива")]
-    public int levelUpTailGrowth = 2000;
+    public int levelUpTailGrowth = 4000;
 
     [Header("Rewarded: стартовый щит (GDD §10.1/§4.6)")]
     [Tooltip("false = точка выключена целиком (кнопки нет)")]

@@ -30,6 +30,14 @@ MonoBehaviour:
     type: 0
     id: TurnSpeed
     implementedInWave1: 1
+  - pilotLevel: 0
+    type: 0
+    id: ExplosionOnKill
+    implementedInWave1: 1
+  - pilotLevel: 0
+    type: 0
+    id: SideGuns
+    implementedInWave1: 1
   - pilotLevel: 1
     type: 0
     id: ComboExtension
@@ -92,14 +100,6 @@ MonoBehaviour:
   - pilotLevel: 13
     type: 3
     id: Skin_Trail_Red
-    implementedInWave1: 0
-  - pilotLevel: 14
-    type: 0
-    id: ExplosionOnKill
-    implementedInWave1: 0
-  - pilotLevel: 15
-    type: 0
-    id: SideGuns
     implementedInWave1: 0
   - pilotLevel: 16
     type: 3

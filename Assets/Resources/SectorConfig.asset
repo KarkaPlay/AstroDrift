@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2f276bc6b276365801938778917a3f, type: 3}
+  m_Name: SectorConfig
+  m_EditorClassIdentifier: Assembly-CSharp::SectorConfig
+  sectorDuration: 60
+  eventDuration: 10
+  breatherDuration: 10
+  breatherAsteroidFlow: 0.35
+  breatherShield: 1
+  fixedOpeningSectors: 2
+  doubleEventEvery: 5
+  sectors:
+  - id: belt
+    nameKey: sector_name_belt
+    sectorEvent: 0
+    asteroidFlow: 1
+    bigChanceBonus: 0
+    missileInterval: 1
+  - id: missiles
+    nameKey: sector_name_missiles
+    sectorEvent: 1
+    asteroidFlow: 0.8
+    bigChanceBonus: 0
+    missileInterval: 0.6
+  - id: stream
+    nameKey: sector_name_stream
+    sectorEvent: 2
+    asteroidFlow: 1
+    bigChanceBonus: 0
+    missileInterval: 1.3
+  - id: giants
+    nameKey: sector_name_giants
+    sectorEvent: 3
+    asteroidFlow: 0.85
+    bigChanceBonus: 0.3
+    missileInterval: 1.2
+  wallWaves: 2
+  wallInterval: 4.5
+  wallHalfWidth: 7.5
+  wallSpacing: 1.7
+  wallGap: 3.8
+  wallSpeed: 1.6
+  giantWaves: 2
+  giantInterval: 4.5
+  giantSpacing: 3.8
+  giantGap: 5.5
+  giantSpeed: 1.2
+  salvoMissiles: 3
+  salvoGrowthEvery: 2
+  salvoMax: 6
+  salvoInterval: 0.8
+  salvoHalfAngle: 110
+  streamFlow: 1.8
+  streamSpeed: 1.5
+  streamHalfAngle: 45

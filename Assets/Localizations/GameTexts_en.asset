@@ -119,7 +119,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130947
-    m_Localized: Bullet speed +20%
+    m_Localized: "Bullet speed +30%"
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130948
@@ -127,7 +127,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130949
-    m_Localized: "Fire interval \u221215%"
+    m_Localized: "Fire interval \u221220%"
     m_Metadata:
       m_Items: []
   - m_Id: 1543249394130950
@@ -151,7 +151,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713859
-    m_Localized: Bullet radius +50%
+    m_Localized: "Heavy bullet, double damage. Fires 30% slower"
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713860
@@ -159,7 +159,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713861
-    m_Localized: Kill score +25%
+    m_Localized: "Kill score +35%"
     m_Metadata:
       m_Items: []
   - m_Id: 1543249406713862
@@ -275,11 +275,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1584525502046259
-    m_Localized: Explosion on kill
+    m_Localized: "Module: Blast Charge"
     m_Metadata:
       m_Items: []
   - m_Id: 1584525502046260
-    m_Localized: Side guns
+    m_Localized: "Module: Side Guns"
     m_Metadata:
       m_Items: []
   - m_Id: 1584525502046261
@@ -455,7 +455,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9871734915194883
-    m_Localized: OVERDRIVE!
+    m_Localized: 'OVERDRIVE: RAM!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320001
+    m_Localized: OVERDRIVE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320002
+    m_Localized: CHAIN YOUR HITS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320003
+    m_Localized: COOLING DOWN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320004
+    m_Localized: RAM EVERYTHING!
     m_Metadata:
       m_Items: []
   - m_Id: 9871734915194885
@@ -496,6 +512,90 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 42116226636308485
     m_Localized: "SHIP IS FULL \u2014 BOOST YOUR MODULES"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308486
+    m_Localized: "SIDE GUNS"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308487
+    m_Localized: "Two side shots. Fires 25% slower"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308488
+    m_Localized: "One more gun fires backwards"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308489
+    m_Localized: "BLAST CHARGE"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308490
+    m_Localized: "Destroyed asteroids explode and hit others"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308491
+    m_Localized: "Wider blast that also downs missiles"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308492
+    m_Localized: "EXPLOSIVE CALIBER"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308493
+    m_Localized: "Heavy bullets explode on impact"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308494
+    m_Localized: "LANCE CALIBER"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308495
+    m_Localized: "Heavy bullets go through everything"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308496
+    m_Localized: "SECTOR {0}: {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308497
+    m_Localized: "ASTEROID BELT"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308498
+    m_Localized: "MISSILES"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308499
+    m_Localized: "METEOR STREAM"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308500
+    m_Localized: "GIANTS"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308501
+    m_Localized: "BREATHER"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308502
+    m_Localized: "BREATHER: SHIELD RESTORED"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308503
+    m_Localized: "ASTEROID WALL!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308504
+    m_Localized: "MISSILE SALVO!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308505
+    m_Localized: "STREAM FROM THE SIDE!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636308506
+    m_Localized: "GIANTS!"
     m_Metadata:
       m_Items: []
   references:

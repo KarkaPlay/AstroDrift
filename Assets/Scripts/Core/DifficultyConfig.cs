@@ -18,6 +18,17 @@ public class DifficultyConfig : ScriptableObject
     [Tooltip("После последней фазы поток и скорость астероидов растут на эту долю в минуту. 0 = сложность стоит на месте")]
     [SerializeField] private float lateGrowthPerMinute = 0.15f;
 
+    [Header("Темп роста сложности (забег около 5 минут)")]
+    [Tooltip("С какой секунды сложность растёт медленнее. 0 = без замедления")]
+    [SerializeField] private float slowdownStart = 45f;
+    [Tooltip("Скорость, с которой идёт время сложности после slowdownStart: 0.4 = в 2,5 раза медленнее. Все времена ниже (фазы, прочность) считаются по этому замедленному времени")]
+    [Range(0.1f, 1f)]
+    [SerializeField] private float slowdownFactor = 0.4f;
+
+    /// <summary>Время забега → время таблицы сложности.</summary>
+    private float Paced(float t)
+        => slowdownStart <= 0f || t <= slowdownStart ? t : slowdownStart + (t - slowdownStart) * slowdownFactor;
+
     public float ShipSpeedAt(float t) => Eval(t, p => p.shipSpeed);
     public float AsteroidSpawnRateAt(float t) => Eval(t, p => p.asteroidSpawnRate) * LateGrowthAt(t);
     public float BigAsteroidChanceAt(float t) => Eval(t, p => p.bigAsteroidChance);
@@ -32,6 +43,7 @@ public class DifficultyConfig : ScriptableObject
     /// <summary>Прибавка к HP средних и крупных астероидов: веер форсажа не должен вечно сносить всё с одного попадания.</summary>
     public int BonusHpAt(float t)
     {
+        t = Paced(t);
         if (toughnessStart <= 0f || t < toughnessStart) return 0;
         return 1 + Mathf.FloorToInt((t - toughnessStart) / Mathf.Max(1f, toughnessStep));
     }
@@ -39,6 +51,7 @@ public class DifficultyConfig : ScriptableObject
     private float LateGrowthAt(float t)
     {
         if (phases.Length == 0) return 1f;
+        t = Paced(t);
         return 1f + Mathf.Max(0f, lateGrowthPerMinute) * Mathf.Max(0f, t - phases[phases.Length - 1].time) / 60f;
     }
 
@@ -54,6 +67,7 @@ public class DifficultyConfig : ScriptableObject
     /// <summary>Интервал спавна ракет: фаза 1 — нет, далее Lerp по фазам 2–5.</summary>
     public float MissileIntervalAt(float t)
     {
+        t = Paced(t);
         if (phases.Length < 2 || t <= phases[1].time) return -1f; // «нет»
         if (t >= phases[phases.Length - 1].time) return phases[phases.Length - 1].missileInterval;
         for (int i = 1; i < phases.Length - 1; i++)
@@ -71,6 +85,7 @@ public class DifficultyConfig : ScriptableObject
     private float Eval(float t, Func<PhaseParams, float> select)
     {
         if (phases.Length == 0) return 0f;
+        t = Paced(t);
         if (phases.Length == 1 || t <= phases[0].time) return select(phases[0]);
         if (t >= phases[phases.Length - 1].time) return select(phases[phases.Length - 1]);
 

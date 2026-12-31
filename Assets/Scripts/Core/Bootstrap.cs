@@ -120,6 +120,13 @@ public class Bootstrap : MonoBehaviour
         var missileSpawner = spawnerGo.AddComponent<MissileSpawner>();
         missileSpawner.Init(config, difficulty, Camera.main, poolParent);
 
+        // Ритм забега: секторы, события, передышки
+        var sectorCfg = Resources.Load<SectorConfig>("SectorConfig");
+        if (sectorCfg != null)
+            spawnerGo.AddComponent<SectorDirector>().Init(sectorCfg, astSpawner, missileSpawner);
+        else
+            Debug.LogError("Bootstrap: SectorConfig не найден (Assets/Resources/SectorConfig.asset).");
+
         // Пикапы (Волна 1, GDD §4.6): дроп/эффекты/щит
         var pickupCfg = Resources.Load<PickupConfig>("PickupConfig");
         if (pickupCfg != null)
@@ -154,6 +161,12 @@ public class Bootstrap : MonoBehaviour
         weapon.Init(config, ship, poolParent);
         ship.gameObject.AddComponent<ShipAura>(); // щит и форсаж видны на корабле (v1.11)
 
+        // Форсаж на весь экран: фон и линии скорости в мире, шкала и рамка в канвасе HUD.
+        new GameObject("OverdriveScreenFx").AddComponent<OverdriveScreenFx>();
+        var hudPanel = FindFirstObjectByType<ScoreHudPanelView>(FindObjectsInactive.Include);
+        var hudCanvas = hudPanel != null ? hudPanel.GetComponentInParent<Canvas>(true) : null;
+        if (hudCanvas != null) OverdriveHudView.Create(hudCanvas.rootCanvas.transform, config.overdriveCharge);
+
         // Перки (Волна 1, GDD §15): модификаторы поверх GameConfig. До GameManager.Init.
         var perkCfg = Resources.Load<PerkConfig>("PerkConfig");
         if (perkCfg != null)
@@ -161,6 +174,10 @@ public class Bootstrap : MonoBehaviour
             var perkGo = new GameObject("PerkManager");
             var perks = perkGo.AddComponent<PerkManager>();
             perks.InitFrom(perkCfg, config);
+
+            var blastGo = new GameObject("BlastField");
+            blastGo.transform.SetParent(poolParent);
+            blastGo.AddComponent<BlastField>().Init(perkCfg);
 
             // Оверлей выбора перка строится в сцене (AstroDrift → Setup Scene UI);
             // PerkManager сам включает фриз, PerkChoiceUI показывает карты и вызывает Choose.
