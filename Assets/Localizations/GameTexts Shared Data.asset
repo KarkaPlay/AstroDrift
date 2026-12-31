@@ -455,6 +455,22 @@ MonoBehaviour:
     m_Key: overdrive
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636320001
+    m_Key: overdrive_label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320002
+    m_Key: overdrive_how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320003
+    m_Key: overdrive_cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320004
+    m_Key: overdrive_ram
+    m_Metadata:
+      m_Items: []
   - m_Id: 9871734915194885
     m_Key: hint_hold_left
     m_Metadata:
@@ -535,8 +551,8 @@ MonoBehaviour:
     m_Key: perk_cal_lance_desc
     m_Metadata:
       m_Items: []
-  - m_Id: 42116226636308496
-    m_Key: sector_title
+  - m_Id: 42116226636312002
+    m_Key: sector_number
     m_Metadata:
       m_Items: []
   - m_Id: 42116226636312001

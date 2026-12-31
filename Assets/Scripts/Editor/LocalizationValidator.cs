@@ -107,6 +107,7 @@ public static class LocalizationValidator
     {
         "combo",            // GameManager комбо-флоатер
         "near_miss", "overdrive", // GameManager.SpawnRunText (v1.11)
+        "overdrive_label", "overdrive_how", "overdrive_cooldown", "overdrive_ram", // OverdriveHudView
         "hint_hold_left", "hint_hold_right", "hint_key_left", "hint_key_right", // ControlHint
         "best_label",       // подпись рекорда (меню + DeathScorePanel)
         "best_value",       // чистое число рекорда (меню + DeathScorePanel)
@@ -116,7 +117,7 @@ public static class LocalizationValidator
         "pilot_level_label",
         "levelup_slots", "levelup_slots_full", "levelup_overcharge", // PerkChoiceUI — места для модулей (v1.12)
         // SectorHudView — секторы и события; sector_name_* приходят из SectorConfig.nameKey
-        "sector_title", "sector_next", "sector_breather", "sector_breather_shield",
+        "sector_number", "sector_next", "sector_breather", "sector_breather_shield",
         "sector_name_belt", "sector_name_missiles", "sector_name_stream", "sector_name_giants",
         "sector_name_mines", "sector_name_armor", "event_mines", "event_armor",
         "event_wall", "event_salvo", "event_stream", "event_giants",

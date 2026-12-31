@@ -164,6 +164,12 @@ public class Bootstrap : MonoBehaviour
         drones.AddComponent<DroneWing>().Init(ship, weapon);
         ship.gameObject.AddComponent<ShipAura>(); // щит и форсаж видны на корабле (v1.11)
 
+        // Форсаж на весь экран: фон и линии скорости в мире, шкала и рамка в канвасе HUD.
+        new GameObject("OverdriveScreenFx").AddComponent<OverdriveScreenFx>();
+        var hudPanel = FindFirstObjectByType<ScoreHudPanelView>(FindObjectsInactive.Include);
+        var hudCanvas = hudPanel != null ? hudPanel.GetComponentInParent<Canvas>(true) : null;
+        if (hudCanvas != null) OverdriveHudView.Create(hudCanvas.rootCanvas.transform, config.overdriveCharge);
+
         // Перки (Волна 1, GDD §15): модификаторы поверх GameConfig. До GameManager.Init.
         var perkCfg = Resources.Load<PerkConfig>("PerkConfig");
         if (perkCfg != null)

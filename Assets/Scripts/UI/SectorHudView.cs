@@ -142,7 +142,7 @@ public sealed class SectorHudView : MonoBehaviour
 
         _currentLabel.text = number + ". " + current;
         _nextLabel.text = L10n.GetFormatted("sector_next", next) ?? "NEXT: " + next;
-        _sectorNumber.text = L10n.GetFormatted("sector_title", number) ?? "SECTOR " + number;
+        _sectorNumber.text = L10n.GetFormatted("sector_number", number) ?? "SECTOR " + number;
         _sectorName.text = current;
         _stripText.text = director.CurrentPhase == SectorDirector.Phase.Breather
             ? director.ShieldRestored ? L10n.Get("sector_breather_shield") ?? "SHIELD RESTORED" : L10n.Get("sector_breather") ?? "BREATHER"
