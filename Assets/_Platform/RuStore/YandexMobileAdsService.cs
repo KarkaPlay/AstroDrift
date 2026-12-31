@@ -44,15 +44,7 @@ public class YandexMobileAdsService : MonoBehaviour, IAdsService
 
     private void Awake()
     {
-        YG2.onOpenInterAdv += OnInterOpened;
-        YG2.onCloseInterAdv += OnInterClosed;
-        YG2.onErrorInterAdv += OnInterClosed;
-
-        YG2.onOpenRewardedAdv += OnRewardedOpened;
-        YG2.onRewardAdv += OnReward;
-        YG2.onCloseRewardedAdv += OnRewardedClosed;
-        YG2.onErrorRewardedAdv += OnRewardedClosed;
-
+        SubscribeToAdEvents();
         // §4.5/§5: никакого автопоказа — по умолчанию баннер скрыт (меню первым),
         // показ запрашивает GameManager при входе в геймплей. SDK не готов → запрос подождёт OnSdkReady.
         if (YG2.isSDKEnabled) ApplyBanner();
@@ -61,16 +53,36 @@ public class YandexMobileAdsService : MonoBehaviour, IAdsService
 
     private void OnDestroy()
     {
+        UnsubscribeFromAdEvents();
+        YG2.onGetSDKData -= OnSdkReady;
+    }
+
+    /// <summary>
+    /// Подписка без дублей, повторяется перед каждым показом. В редакторе YG2.Initialize обнуляет
+    /// события плагина и стоит на том же BeforeSceneLoad, что и установщик сервиса, а порядок между
+    /// ними Unity не гарантирует: подписка из Awake/конструктора могла пропасть, и награда не доходила.
+    /// </summary>
+    private void SubscribeToAdEvents()
+    {
+        UnsubscribeFromAdEvents();
+        YG2.onOpenInterAdv += OnInterOpened;
+        YG2.onCloseInterAdv += OnInterClosed;
+        YG2.onErrorInterAdv += OnInterClosed;
+        YG2.onOpenRewardedAdv += OnRewardedOpened;
+        YG2.onRewardAdv += OnReward;
+        YG2.onCloseRewardedAdv += OnRewardedClosed;
+        YG2.onErrorRewardedAdv += OnRewardedClosed;
+    }
+
+    private void UnsubscribeFromAdEvents()
+    {
         YG2.onOpenInterAdv -= OnInterOpened;
         YG2.onCloseInterAdv -= OnInterClosed;
         YG2.onErrorInterAdv -= OnInterClosed;
-
         YG2.onOpenRewardedAdv -= OnRewardedOpened;
         YG2.onRewardAdv -= OnReward;
         YG2.onCloseRewardedAdv -= OnRewardedClosed;
         YG2.onErrorRewardedAdv -= OnRewardedClosed;
-
-        YG2.onGetSDKData -= OnSdkReady;
     }
 
     private void OnSdkReady()
@@ -95,6 +107,7 @@ public class YandexMobileAdsService : MonoBehaviour, IAdsService
         _interShowing = true;
         _interOpened = false;
         Debug.Log("[YandexAds] Показ interstitial…");
+        SubscribeToAdEvents();
         YG2.InterstitialAdvShow();
 
         // Реклама могла не открыться и промолчать (нет загрузки / ошибка без колбэка).
@@ -143,6 +156,7 @@ public class YandexMobileAdsService : MonoBehaviour, IAdsService
         _rewardWatchdog = StartCoroutine(RewardedWatchdogRoutine());
         try
         {
+            SubscribeToAdEvents();
             YG2.RewardedAdvShow(rewardId);
         }
         catch (Exception ex)
