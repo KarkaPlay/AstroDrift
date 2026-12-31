@@ -6,9 +6,9 @@ using UnityEngine;
 /// Игровой рекламный флоу AstroDrift — игровой ПОЛОВИНА бывшего YandexAdsManager.
 /// SDK-деталей не знает: весь доступ к платформе — только через PlatformServices.Ads.
 ///
-/// Interstitial (ТЗ, утверждено Game Designer'ом — числа менять нельзя):
+/// Interstitial (ТЗ, числа меняет только владелец; правка 31.12.2026 — «или 10 минут игры»):
 /// единственная точка показа — тап «Домой» на Death-экране. Формула показа
-/// (все 4 условия): totalSessionCount > 3  И  timeSinceLastInterstitial >= 180с
+/// (все 4 условия): (totalSessionCount > 3 ИЛИ наиграно >= interstitialPlaySeconds)  И  timeSinceLastInterstitial >= 180с
 /// И  lastSessionDuration >= 20с  И  timeSinceAnyAd >= adsQuietSeconds
 /// (тихое окно после ЛЮБОЙ рекламы — interstitial ИЛИ rewarded). Иначе — выход без рекламы.
 /// Rewarded-путь таймер НЕ проверяет вовсе: Rewarded показывается всегда по клику.
@@ -26,6 +26,8 @@ public class AdsFlow : MonoBehaviour
 
     // ——— PlayerPrefs-ключи (персистентность за всё время установки; НЕ переименовывать) ———
     private const string PrefsSessionCount = "totalSessionCount";
+    private const string PrefsPlaySeconds = "totalPlaySeconds";
+    private const string PrefsPlayedLong = "played10MinLogged";
     private const string PrefsLastInterstitial = "lastInterstitialTimestamp";
     private const string PrefsLastRewarded = "lastRewardedTimestamp";
 
@@ -53,6 +55,7 @@ public class AdsFlow : MonoBehaviour
     private double _sessionStartRealtime;
     private float _lastSessionDurationSeconds;
     private bool _sessionActive;
+    private float _countedRunSeconds; // сколько секунд этого забега уже в totalPlaySeconds
 
     // Ссылка на сервис, захваченная в OnEnable: OnDisable не должен обращаться к
     // PlatformServices.Ads повторно (при выходе из приложения ленивое создание
@@ -132,7 +135,30 @@ public class AdsFlow : MonoBehaviour
     {
         _sessionStartRealtime = Time.realtimeSinceStartupAsDouble;
         _sessionActive = true;
+        _countedRunSeconds = 0f;
         Debug.Log("[AdsFlow] Session start.");
+    }
+
+    /// <summary>
+    /// Прибавить время забега к наигранному за всё время. Время игровое, без пауз и рекламы.
+    /// После «Продолжить» забег заканчивается второй раз с тем же счётчиком: учитывается только прирост.
+    /// </summary>
+    public void CountPlayTime(float runSeconds)
+    {
+        float added = Mathf.Max(0f, runSeconds - _countedRunSeconds);
+        _countedRunSeconds = Mathf.Max(_countedRunSeconds, runSeconds);
+        float total = PlayerPrefs.GetFloat(PrefsPlaySeconds, 0f) + added;
+        PlayerPrefs.SetFloat(PrefsPlaySeconds, total);
+        // Метрика длинного забега: сколько игроков доиграли до 10 минут. Один раз на установку.
+        if (total >= 600f && PlayerPrefs.GetInt(PrefsPlayedLong, 0) == 0)
+        {
+            PlayerPrefs.SetInt(PrefsPlayedLong, 1);
+            Analytics.Log("played_10_min", new Dictionary<string, object>
+            {
+                { "session_count", PlayerPrefs.GetInt(PrefsSessionCount, 0) },
+            });
+        }
+        PlayerPrefs.Save();
     }
 
     /// <summary>
@@ -234,7 +260,10 @@ public class AdsFlow : MonoBehaviour
             last > 0.0 ? now - last : double.PositiveInfinity,
             sinceRewarded);
 
-        bool pastGrace = total > graceSessions;
+        float playNeeded = GameManager.Instance != null && GameManager.Instance.Config != null
+            ? GameManager.Instance.Config.interstitialPlaySeconds : 0f;
+        float played = PlayerPrefs.GetFloat(PrefsPlaySeconds, 0f);
+        bool pastGrace = total > graceSessions || (playNeeded > 0f && played >= playNeeded);
         bool intervalOk = sinceLast >= minIntervalSeconds;
         bool durationOk = _lastSessionDurationSeconds >= minSessionDurationSeconds;
         float quiet = GameManager.Instance != null && GameManager.Instance.Config != null
@@ -244,7 +273,7 @@ public class AdsFlow : MonoBehaviour
 
         if (log && !(pastGrace && intervalOk && durationOk && quietOk))
         {
-            Debug.Log($"[AdsFlow] Interstitial НЕ показываем: totalSessionCount={total} (>3: {pastGrace}), " +
+            Debug.Log($"[AdsFlow] Interstitial НЕ показываем: totalSessionCount={total}, наиграно={played:F0}с (>3 или >={playNeeded:F0}с: {pastGrace}), " +
                       $"sinceLast={sinceLast:F0}с (>=180: {intervalOk}), " +
                       $"lastSessionDuration={_lastSessionDurationSeconds:F1}с (>=20: {durationOk}), " +
                       $"sinceAd={(double.IsPositiveInfinity(sinceAd) ? "-" : sinceAd.ToString("F0") + "с")} (>={quiet:F0} тихое окно: {quietOk}).");

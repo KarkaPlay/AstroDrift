@@ -49,6 +49,8 @@ public static class AstroDriftLocalizationSetup
         // v1.10: подпись карточки уровня — БЕЗ параметра (число уровня отдельным нодом)
         ("pilot_level_label", "УРОВЕНЬ ПИЛОТА", "PILOT LEVEL"),
         ("shield_cta", "СТАРТОВЫЙ ЩИТ", "START SHIELD"),
+        ("breather_shield_cta", "+1 ЩИТ", "+1 SHIELD"),
+        ("breather_shield_free", "БЕСПЛАТНО", "FREE"),
         ("shield_caption", "ЗА ПРОСМОТР РЕКЛАМЫ · 1/ДЕНЬ", "WATCH AD · 1/DAY"),
         ("shield_used_today", "УЖЕ ИСПОЛЬЗОВАНА СЕГОДНЯ", "ALREADY USED TODAY"),
 

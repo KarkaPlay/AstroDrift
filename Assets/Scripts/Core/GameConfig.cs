@@ -98,6 +98,14 @@ public class GameConfig : ScriptableObject
     [Tooltip("Гейт пилота: кнопка не показывается при уровне ниже")]
     public int startShieldUnlockPilotLevel = 3;
 
+    [Header("Реклама в длинном забеге (1.12)")]
+    [Tooltip("Щит за рекламу в передышке, одно предложение за забег. false = выключено")]
+    public bool breatherShieldAd = true;
+    [Tooltip("С какого сектора предлагать (1 = первая же передышка, 0:50)")]
+    [Min(1)] public int breatherShieldAdSector = 2;
+    [Tooltip("Полноэкранная реклама: первая возможна после 4 забегов ИЛИ стольких секунд игры за всё время, что раньше. 0 = только забеги")]
+    [Min(0f)] public float interstitialPlaySeconds = 600f;
+
     [Header("Смерть (GDD §7)")]
     public float deathSlowmoScale = 0.3f;       // Time.timeScale
     public float deathSlowmoDuration = 0.9f;    // реальных секунд в slow-mo

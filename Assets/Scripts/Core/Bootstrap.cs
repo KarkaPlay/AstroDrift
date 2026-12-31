@@ -168,7 +168,11 @@ public class Bootstrap : MonoBehaviour
         new GameObject("OverdriveScreenFx").AddComponent<OverdriveScreenFx>();
         var hudPanel = FindFirstObjectByType<ScoreHudPanelView>(FindObjectsInactive.Include);
         var hudCanvas = hudPanel != null ? hudPanel.GetComponentInParent<Canvas>(true) : null;
-        if (hudCanvas != null) OverdriveHudView.Create(hudCanvas.rootCanvas.transform, config.overdriveCharge);
+        if (hudCanvas != null)
+        {
+            OverdriveHudView.Create(hudCanvas.rootCanvas.transform, config.overdriveCharge);
+            BreatherShieldOffer.Create(hudCanvas.rootCanvas.transform, config);
+        }
 
         // Перки (Волна 1, GDD §15): модификаторы поверх GameConfig. До GameManager.Init.
         var perkCfg = Resources.Load<PerkConfig>("PerkConfig");

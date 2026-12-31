@@ -46,6 +46,8 @@ public class SectorDirector : MonoBehaviour
     public float BreatherStart01 => Mathf.Clamp01(1f - _config.breatherDuration / _config.sectorDuration);
     /// <summary>Сколько секунд идёт текущая фаза.</summary>
     public float PhaseElapsed => GameManager.Instance != null ? GameManager.Instance.RunTime - _phaseStart : 0f;
+    /// <summary>Сколько секунд осталось до конца сектора (в передышке — до её конца).</summary>
+    public float PhaseLeft => GameManager.Instance != null ? (SectorIndex + 1) * _config.sectorDuration - GameManager.Instance.RunTime : 0f;
     /// <summary>Щит вернулся в начале этой передышки (а не был цел и без неё).</summary>
     public bool ShieldRestored { get; private set; }
     /// <summary>Ключ GameTexts: событие текущего сектора.</summary>
