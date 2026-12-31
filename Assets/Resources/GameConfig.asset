@@ -67,6 +67,10 @@ MonoBehaviour:
   nearMissDistance: 0.45
   nearMissScore: 25
   nearMissMinAge: 0.6
+  explosiveRadius: 1.9
+  explosiveFuse: 0.35
+  explosiveDamage: 4
+  armorBonusHp: 5
   overdriveCharge: 15
   overdriveCooldown: 12
   overdriveDuration: 4
@@ -76,7 +80,7 @@ MonoBehaviour:
   noviceShieldRuns: 5
   noviceShieldCharges: 2
   levelUpScoreThresholds: 64000000c20100004c040000fc080000cc1000004c1d0000d4300000204e000018790000b0b30000
-  levelUpTailGrowth: 4000
+  levelUpTailGrowth: 2000
   startShieldDailyRewarded: 1
   startShieldUnlockPilotLevel: 3
   deathSlowmoScale: 0.3

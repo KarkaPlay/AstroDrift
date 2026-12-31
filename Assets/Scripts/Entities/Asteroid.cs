@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>Взрывной: попадание поджигает фитиль, взрыв задевает камни, ракеты и корабль.
+/// Бронированный: держит намного больше попаданий.</summary>
+public enum AsteroidKind { Normal, Explosive, Armored }
+
 /// <summary>
 /// Астероид (GDD §4.3): движение, вращение, HP, раскалывание, деспавн.
 /// Пул на каждый размер. PolygonCollider2D по сгенерированным вершинам.
@@ -25,9 +29,18 @@ public class Asteroid : Poolable
     private float _age;        // время с появления (впритирку не засчитывает свежие осколки)
     private bool _shipNear;    // корабль сейчас в зоне «впритирку»
     private bool _nearMissUsed; // один астероид даёт награду один раз
+    private AsteroidKind _kind;
+    private float _fuse;       // > 0: взрывной камень подожжён и сейчас взорвётся
+    private int _fuseChain;
+    private MeshRenderer _core; // красное ядро взрывного камня
+    private MeshRenderer _zone; // бледная зона, которую накроет взрыв
 
     public AsteroidSize Size => _size;
     public float Age => _age;
+    /// <summary>Радиус взрыва взрывного камня; 0 = камень не взрывается.</summary>
+    public float BlastRadius => _kind == AsteroidKind.Explosive ? config.explosiveRadius : 0f;
+    public bool Ignited => _fuse > 0f;
+    public Vector2 Velocity => _dir * _speed;
     public event System.Action<Asteroid> Returned;
 
     public override void Release()
@@ -50,10 +63,13 @@ public class Asteroid : Poolable
 
     /// <summary>Запуск астероида в пуле: генерация формы, физика, направление.</summary>
     /// <param name="bonusHp">Прибавка к прочности по времени забега; мелкие её не получают.</param>
-    public void Spawn(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angularSpeed, int bonusHp = 0)
+    public void Spawn(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angularSpeed, int bonusHp = 0,
+                      AsteroidKind kind = AsteroidKind.Normal)
     {
         if (size == AsteroidSize.Small) bonusHp = 0;
         _size = size;
+        _kind = kind;
+        _fuse = 0f;
         _active = true;
         transform.position = pos;
         transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
@@ -65,7 +81,7 @@ public class Asteroid : Poolable
         _mf.sharedMesh = data.Mesh;
         _collider.points = data.Outline;
         _mr.sharedMaterial = MaterialProvider.Shared;
-        _restingColor = Palette.AsteroidShade(Random.value, bonusHp);
+        _restingColor = kind == AsteroidKind.Armored ? Palette.Armor : Palette.AsteroidShade(Random.value, bonusHp);
         MaterialProvider.SetColor(_mr, _restingColor);
 
         // Контур (LineRenderer) — тёмный #1F1F1F, толщина 0.02 (VisualStyle §5)
@@ -78,7 +94,12 @@ public class Asteroid : Poolable
                 lr.SetPosition(i, new Vector3(data.Outline[i].x, data.Outline[i].y, 0f));
         }
 
-        _hp = def.hp + bonusHp;
+        // Броня видна по светлому толстому контуру, у обычных камней он тонкий и тёмный.
+        lr.startColor = lr.endColor = kind == AsteroidKind.Armored ? Palette.ArmorEdge : Palette.AsteroidOutline;
+        lr.startWidth = lr.endWidth = kind == AsteroidKind.Armored ? 0.09f : 0.02f;
+        ShowExplosiveParts(kind == AsteroidKind.Explosive, def.radius);
+
+        _hp = kind == AsteroidKind.Explosive ? 1 : def.hp + bonusHp + (kind == AsteroidKind.Armored ? config.armorBonusHp : 0);
         _childSize = def.childSize;
         _childCount = def.childCount;
         _dir = dir.normalized;
@@ -89,6 +110,44 @@ public class Asteroid : Poolable
         _age = 0f;
         _shipNear = false;
         _nearMissUsed = false;
+    }
+
+    private void ShowExplosiveParts(bool on, float radius)
+    {
+        if (on && _core == null)
+        {
+            // Рваные многоугольники, а не кольца (Docs/Art/RunEffects.md)
+            _core = CreatePart("Core", 7, 0.2f, 1);
+            _zone = CreatePart("BlastZone", 14, 0.06f, -2);
+        }
+        if (_core == null) return;
+        _core.gameObject.SetActive(on);
+        _zone.gameObject.SetActive(on);
+        if (!on) return;
+        _core.transform.localScale = Vector3.one * (radius * 0.5f);
+        _zone.transform.localScale = Vector3.one * config.explosiveRadius;
+        SetExplosiveColors(1f, ZoneAlpha);
+    }
+
+    private const float ZoneAlpha = 0.10f;
+
+    private MeshRenderer CreatePart(string partName, int verts, float irregularity, int order)
+    {
+        var go = new GameObject(partName);
+        go.transform.SetParent(transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = GeometryFactory.IrregularPolygon(1f, verts, irregularity).Mesh;
+        var part = go.AddComponent<MeshRenderer>();
+        part.sharedMaterial = MaterialProvider.Shared;
+        part.sortingOrder = _mr.sortingOrder + order;
+        return part;
+    }
+
+    private void SetExplosiveColors(float core, float zone)
+    {
+        Color c = Palette.Missile;
+        c.a = zone;
+        MaterialProvider.SetColor(_zone, c);
+        MaterialProvider.SetColor(_core, Color.Lerp(Color.white, Palette.Missile, core));
     }
 
     private GameConfig.AsteroidSizeDef GetDef(AsteroidSize size)
@@ -105,11 +164,17 @@ public class Asteroid : Poolable
     /// <param name="chain">Звено цепочки взрывов: 0 = пуля.</param>
     public bool Hit(int damage, Vector3 hitPoint, int chain = 0)
     {
-        if (!_active) return false;
+        if (!_active || Ignited) return false;
         _hp -= damage;
         if (_hp <= 0)
         {
-            Break(chain);
+            if (_kind == AsteroidKind.Explosive)
+            {
+                _fuse = Mathf.Max(0.01f, config.explosiveFuse);
+                _fuseChain = chain;
+                AudioManager.Instance?.PlayHit();
+            }
+            else Break(chain);
             return true;
         }
         // Вспышка белым на 1 кадр + тряска позиции (GDD §4.3)
@@ -121,10 +186,17 @@ public class Asteroid : Poolable
     }
 
     /// <summary>Разнести целиком, без осколков и независимо от прочности: таран и взрыв форсажа.
-    /// Осколки рождались бы вплотную к кораблю.</summary>
+    /// Осколки рождались бы вплотную к кораблю. Взрывной камень при этом не взрывается.</summary>
     public void Shatter(int chain = 0)
     {
         if (_active) Break(chain, false);
+    }
+
+    private void Explode()
+    {
+        Vector2 center = transform.position;
+        Break(_fuseChain, false);
+        BlastField.Instance?.ExplodeHazard(center, config.explosiveRadius, config.explosiveDamage);
     }
 
     private void Break(int chain, bool split = true)
@@ -211,6 +283,14 @@ public class Asteroid : Poolable
         transform.Rotate(0f, 0f, _angularSpeed * Time.deltaTime);
         _age += Time.deltaTime;
         TrackNearMiss();
+
+        if (Ignited)
+        {
+            _fuse -= Time.deltaTime;
+            if (_fuse <= 0f) { Explode(); return; }
+            float blink = Mathf.Repeat(_fuse * 12f, 1f) < 0.5f ? 0f : 1f;
+            SetExplosiveColors(blink, ZoneAlpha * 3f);
+        }
 
         // Вспышка белым (1 кадр) и тряска позиции (±0.05 на ~2 кадра)
         if (_flashTimer > 0f)

@@ -599,6 +599,82 @@ MonoBehaviour:
     m_Key: event_giants
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636330001
+    m_Key: perk_ricochet_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330002
+    m_Key: perk_ricochet_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330003
+    m_Key: perk_ricochet_desc2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330004
+    m_Key: perk_reactor_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330005
+    m_Key: perk_reactor_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330006
+    m_Key: perk_reactor_desc2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330007
+    m_Key: perk_drone_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330008
+    m_Key: perk_drone_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330009
+    m_Key: perk_drone_desc2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330010
+    m_Key: perk_side_guns_desc3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330011
+    m_Key: perk_kill_blast_desc3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330012
+    m_Key: levelup_overcharge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330013
+    m_Key: sector_name_mines
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330014
+    m_Key: sector_name_armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330015
+    m_Key: event_mines
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330016
+    m_Key: event_armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330017
+    m_Key: unlock_Ricochet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330018
+    m_Key: unlock_NearMissReactor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636330019
+    m_Key: unlock_WingDrone
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

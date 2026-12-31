@@ -119,6 +119,24 @@ public static class AstroDriftLocalizationSetup
         ("event_stream", "ПОТОК СБОКУ!", "STREAM FROM THE SIDE!"),
         ("event_giants", "ГИГАНТЫ!", "GIANTS!"),
 
+        // Рикошет, реактор, дрон, сверхуровни, минное поле и бронепояс
+        ("perk_ricochet_title", "РИКОШЕТ", "RICOCHET"),
+        ("perk_ricochet_desc", "Пуля отскакивает от цели к следующей", "Bullets bounce from one target to the next"),
+        ("perk_ricochet_desc2", "Ещё один отскок", "One more bounce"),
+        ("perk_reactor_title", "РЕАКТОР РИСКА", "RISK REACTOR"),
+        ("perk_reactor_desc", "Пролёт впритирку: 3 залпа тяжёлыми пулями", "Close call: 3 salvos of heavy bullets"),
+        ("perk_reactor_desc2", "Пролёт заряжает ещё 3 залпа", "Each close call charges 3 more salvos"),
+        ("perk_drone_title", "ДРОН-ВЕДОМЫЙ", "WING DRONE"),
+        ("perk_drone_desc", "Дрон сам стреляет по ближайшей угрозе", "A drone fires at the nearest threat"),
+        ("perk_drone_desc2", "Ещё один дрон", "One more drone"),
+        ("perk_side_guns_desc3", "Ещё две пушки бьют вперёд наискось", "Two more guns fire diagonally ahead"),
+        ("perk_kill_blast_desc3", "Цепочка длиннее: на один взрыв больше", "Longer chain: one more blast"),
+        ("levelup_overcharge", "СБОРКА ГОТОВА: СВЕРХУРОВНИ", "BUILD COMPLETE: OVERCHARGE"),
+        ("sector_name_mines", "МИННОЕ ПОЛЕ", "MINEFIELD"),
+        ("sector_name_armor", "БРОНЕПОЯС", "ARMORED BELT"),
+        ("event_mines", "МИННАЯ СТЕНА!", "MINE WALL!"),
+        ("event_armor", "БРОНЕВАЯ СТЕНА!", "ARMORED WALL!"),
+
         // Названия пикапов (GDD §4.6)
         ("pickup_rapid_fire", "УСКОРЕНИЕ ОГНЯ", "RAPID FIRE"),
         ("pickup_spread_shot", "ВЕЕРНЫЙ ВЫСТРЕЛ", "SPREAD SHOT"),
@@ -173,6 +191,9 @@ public static class AstroDriftLocalizationSetup
         ("unlock_Skin_Trail_Red", "Красный след", "Red trail"),
         ("unlock_ExplosionOnKill", "Модуль «Взрывной заряд»", "Module: Blast Charge"),
         ("unlock_SideGuns", "Модуль «Боковые пушки»", "Module: Side Guns"),
+        ("unlock_Ricochet", "Модуль «Рикошет»", "Module: Ricochet"),
+        ("unlock_NearMissReactor", "Модуль «Реактор риска»", "Module: Risk Reactor"),
+        ("unlock_WingDrone", "Модуль «Дрон-ведомый»", "Module: Wing Drone"),
         ("unlock_Skin_Ship_Cross", "Скин корабля «Крест»", "Ship skin: Cross"),
         ("unlock_Loadout", "Выбор лоадаута", "Loadout select"),
     };

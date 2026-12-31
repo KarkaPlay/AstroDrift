@@ -15,6 +15,7 @@ MonoBehaviour:
   offerCount: 3
   maxModulesPerRun: 5
   guaranteeUpgradeOffer: 1
+  overchargeLevels: 1
   stubScoreBonus: 5000
   fullBuildShield: 0
   rerollPerRun: 1
@@ -30,6 +31,17 @@ MonoBehaviour:
     killBlastRadiusLevel2: 2.4
     killBlastDamage: 1
     killBlastDelay: 0.08
+    killBlastExtraChain: 1
+    ricochetRange: 6
+    ricochetAfterPierced: 2
+    reactorSalvosPerLevel: 3
+    reactorBonusDamage: 2
+    reactorPierce: 2
+    reactorScale: 1.7
+    droneInterval: 3
+    droneRange: 6.5
+    droneOrbitRadius: 1.05
+    droneOrbitSpeed: 110
     maxBlastChain: 2
     blastMinTargetAge: 0.25
     maxQueuedBlasts: 16
@@ -46,3 +58,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0068850b8961f9aec23e38d73dcfb8e0, type: 2}
   - {fileID: 11400000, guid: f24a687d38f4178f574cb00fba79d72f, type: 2}
   - {fileID: 11400000, guid: 0827c8ae3b922468ebc117baaf65ed13, type: 2}
+  - {fileID: 11400000, guid: 020fb6ea3a3f4d7a964536416ca07634, type: 2}
+  - {fileID: 11400000, guid: 3d2fc1f735cc489ea570ce931f88a263, type: 2}
+  - {fileID: 11400000, guid: da6420ba1e1f474e85e9c19c278e2689, type: 2}

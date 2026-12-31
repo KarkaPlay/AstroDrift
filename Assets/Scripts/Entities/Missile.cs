@@ -18,6 +18,8 @@ public class Missile : Poolable
     private bool _active;
     private bool _restoreColorPending;
 
+    public Vector2 Velocity => transform.up * _speed;
+
     public void Init(GameConfig cfg)
     {
         config = cfg;

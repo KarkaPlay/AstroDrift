@@ -47,6 +47,15 @@ MonoBehaviour:
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
+  descOvercharge:
+    m_TableReference:
+      m_TableCollectionName: GameTexts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: perk_kill_blast_desc3
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
   valuePerStack: 1
   references:
     version: 2

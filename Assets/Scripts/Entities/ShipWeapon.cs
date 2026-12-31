@@ -19,6 +19,17 @@ public class ShipWeapon : MonoBehaviour
     private float _rapidFireIntervalMultiplier = 0.5f;
     private float _minimumFireInterval = 0.08f;
 
+    private int _chargedSalvos; // «Реактор риска»: сколько залпов ещё усилено
+
+    private void OnEnable() => GameEvents.NearMiss += OnNearMiss;
+    private void OnDisable() => GameEvents.NearMiss -= OnNearMiss;
+
+    private void OnNearMiss(Vector3 contact)
+    {
+        var perks = PerkManager.Instance;
+        if (perks != null) _chargedSalvos = Mathf.Max(_chargedSalvos, perks.ReactorSalvos);
+    }
+
     public void Init(GameConfig cfg, ShipController ship, Transform poolParent)
     {
         config = cfg;
@@ -58,7 +69,8 @@ public class ShipWeapon : MonoBehaviour
         }
     }
 
-    private void Fire()
+    /// <summary>Снаряд с учётом всех модулей; у корабля и дронов он один.</summary>
+    public Bullet.Shot BuildShot()
     {
         var perks = PerkManager.Instance;
         float baseRadius = Mathf.Max(0.01f, config.bulletRadius);
@@ -71,7 +83,24 @@ public class ShipWeapon : MonoBehaviour
             damage = perks != null ? perks.BulletDamage : 1,
             pierce = perks != null ? perks.PierceCount : 0,
             blastRadius = perks != null ? perks.ImpactBlastRadius : 0f,
+            bounces = perks != null ? perks.RicochetCount : 0,
+            bounceRange = perks != null ? perks.Tuning.ricochetRange : 0f,
+            bounceAfterPierced = perks != null ? perks.Tuning.ricochetAfterPierced : 0,
         };
+        if (perks != null && _chargedSalvos > 0)
+        {
+            shot.damage += perks.Tuning.reactorBonusDamage;
+            shot.pierce += perks.Tuning.reactorPierce;
+            shot.scale *= perks.Tuning.reactorScale;
+        }
+        return shot;
+    }
+
+    private void Fire()
+    {
+        var perks = PerkManager.Instance;
+        var shot = BuildShot();
+        if (_chargedSalvos > 0) _chargedSalvos--;
 
         // Spread Shot (пикап §4.6): 3 снаряда веером ±15°; иначе одиночный
         int bulletCount = _spreadStacks > 0 ? 1 + _spreadStacks * 2 : 1;
@@ -95,6 +124,12 @@ public class ShipWeapon : MonoBehaviour
             Launch(right, right, shot);
             Launch(-right, -right, shot);
             if (sideGuns > 1) Launch(-baseDir, -baseDir, shot);
+            if (sideGuns > 2)
+            {
+                Vector2 left45 = Rotate(baseDir, 45f), right45 = Rotate(baseDir, -45f);
+                Launch(left45, left45, shot);
+                Launch(right45, right45, shot);
+            }
         }
         AudioManager.Instance?.PlayShot();
 
@@ -103,7 +138,13 @@ public class ShipWeapon : MonoBehaviour
     }
 
     private void Launch(Vector2 muzzle, Vector2 dir, in Bullet.Shot shot)
-        => (_pool.Get() as Bullet).Spawn(_ship.transform.position + (Vector3)(muzzle * 0.35f), dir, shot);
+        => LaunchFrom(_ship.transform.position + (Vector3)(muzzle * 0.35f), dir, shot);
+
+    public void LaunchFrom(Vector3 pos, Vector2 dir, in Bullet.Shot shot)
+        => (_pool.Get() as Bullet).Spawn(pos, dir, shot);
+
+    /// <summary>Пауза между залпами сейчас, со всеми модулями и усилениями.</summary>
+    public float FireInterval => EffectiveFireInterval(PerkManager.Instance);
 
     private static Vector2 Rotate(Vector2 v, float deg)
     {
@@ -142,5 +183,6 @@ public class ShipWeapon : MonoBehaviour
     {
         _pool.ReleaseAll();
         _cooldown = 0f;
+        _chargedSalvos = 0;
     }
 }
