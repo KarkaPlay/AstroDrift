@@ -21,9 +21,9 @@ public class DifficultyConfig : ScriptableObject
     [Header("Темп роста сложности (забег около 5 минут)")]
     [Tooltip("С какой секунды сложность растёт медленнее. 0 = без замедления")]
     [SerializeField] private float slowdownStart = 45f;
-    [Tooltip("Скорость, с которой идёт время сложности после slowdownStart: 0.75 = на четверть медленнее. Все времена ниже (фазы, прочность) считаются по этому замедленному времени")]
+    [Tooltip("Скорость, с которой идёт время сложности после slowdownStart: 0.4 = в 2,5 раза медленнее. Все времена ниже (фазы, прочность) считаются по этому замедленному времени")]
     [Range(0.1f, 1f)]
-    [SerializeField] private float slowdownFactor = 0.75f;
+    [SerializeField] private float slowdownFactor = 0.4f;
 
     /// <summary>Время забега → время таблицы сложности.</summary>
     private float Paced(float t)

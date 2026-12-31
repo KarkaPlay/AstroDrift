@@ -117,6 +117,7 @@ public class GameManager : MonoBehaviour
         GameEvents.AsteroidHit += OnAsteroidHit;
         GameEvents.NearMiss += OnNearMiss;
         GameEvents.Overdrive += OnOverdrive;
+        GameEvents.OverdriveEnded += OnOverdriveEnded;
 
         EnterMenu(immediate: true);
     }
@@ -709,10 +710,19 @@ public class GameManager : MonoBehaviour
     private void OnOverdrive()
     {
         if (State != GameState.Playing) return;
-        PickupManager.Instance?.StartOverdrive(_config.overdriveDuration);
+        PickupManager.Instance?.StartOverdrive(_config.overdriveDuration, _config.overdriveCooldown);
         _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
-        SpawnRunText(2.2f, "overdrive", "OVERDRIVE!", Palette.Gold, 4.2f);
+        SpawnRunText(2.2f, "overdrive", "OVERDRIVE: RAM!", Palette.Gold, 3.8f);
         AudioManager.Instance?.PlayPerkLevelUp();
+    }
+
+    /// <summary>Конец форсажа: взрыв расчищает место, чтобы неуязвимость не кончилась внутри камня.</summary>
+    private void OnOverdriveEnded()
+    {
+        if (State != GameState.Playing) return;
+        BlastField.Instance?.ExplodeOverdrive(_ship.transform.position, _config.overdriveBlastRadius);
+        _shake?.Shake(_config.shakeCombo.amplitude, _config.shakeCombo.duration);
+        AudioManager.Instance?.PlayBigExplosion();
     }
 
     private void OnCombo(Vector3 pos)

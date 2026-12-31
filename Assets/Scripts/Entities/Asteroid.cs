@@ -120,7 +120,14 @@ public class Asteroid : Poolable
         return false;
     }
 
-    private void Break(int chain)
+    /// <summary>Разнести целиком, без осколков и независимо от прочности: таран и взрыв форсажа.
+    /// Осколки рождались бы вплотную к кораблю.</summary>
+    public void Shatter(int chain = 0)
+    {
+        if (_active) Break(chain, false);
+    }
+
+    private void Break(int chain, bool split = true)
     {
         _active = false;
         Vector2 center = transform.position;
@@ -131,6 +138,7 @@ public class Asteroid : Poolable
         // Освободить родителя и его место в счётчике ДО выдачи дочерних объектов.
         Release();
         GameEvents.RaiseAsteroidDestroyed(center, size, chain);
+        if (!split) return;
 
         // Осколки разлетаются из центра со скоростью 2–3 ю/с в противоположных направлениях (GDD §4.3)
         GameConfig.AsteroidSizeDef childDef = GetDef(childSize);

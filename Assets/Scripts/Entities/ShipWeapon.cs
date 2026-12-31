@@ -47,6 +47,7 @@ public class ShipWeapon : MonoBehaviour
         // WeaponEnabled (старт §5): стрельба — на t = startSystemsTime, когда включаются
         // все системы (спавн угроз, HUD). Управление при этом уже с t = 0.
         if (gm == null || gm.State != GameState.Playing || !gm.WeaponEnabled) return;
+        if (ShipController.Ramming) return; // форсаж: таран вместо стрельбы
 
         _cooldown -= Time.deltaTime;
         if (_cooldown <= 0f)

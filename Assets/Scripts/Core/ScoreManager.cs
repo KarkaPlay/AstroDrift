@@ -40,7 +40,7 @@ public class ScoreManager : MonoBehaviour
 
     private int _combo;
     private float _comboTimer;
-    private int _nextOverdriveCombo; // порог серии, на котором сработает следующий форсаж
+    private int _overdriveCharge; // действий серии в счёт следующего форсажа
 
     public System.Action<int, int> OnScoreChanged; // score, multiplier
     public System.Action OnComboReset;
@@ -89,7 +89,7 @@ public class ScoreManager : MonoBehaviour
             {
                 _combo = 0;
                 Multiplier = 1;
-                ResetOverdriveThreshold();
+                _overdriveCharge = 0;
                 OnComboReset?.Invoke();
             }
         }
@@ -118,24 +118,18 @@ public class ScoreManager : MonoBehaviour
         AddKill(config.nearMissScore);
     }
 
-    /// <summary>Новая серия: форсаж снова ждёт первый порог.</summary>
-    private void ResetOverdriveThreshold()
-        => _nextOverdriveCombo = config != null ? config.overdriveComboStart : 0;
+    /// <summary>Заряд форсажа 0–1: для выхлопа корабля.</summary>
+    public float OverdriveCharge01
+        => config != null && config.overdriveCharge > 0 ? Mathf.Clamp01(_overdriveCharge / (float)config.overdriveCharge) : 0f;
 
-    private void PushOverdriveThreshold()
-        => _nextOverdriveCombo = _combo + Mathf.Max(1, config.overdriveComboStep);
-
-    private void CheckOverdrive()
+    private void ChargeOverdrive()
     {
-        if (config == null || config.overdriveComboStart <= 0) return;
-        // Активный форсаж не заряжает следующий: иначе с первой минуты он не выключался совсем.
-        if (PickupManager.Instance != null && PickupManager.Instance.OverdriveTimeLeft > 0f)
-        {
-            PushOverdriveThreshold();
-            return;
-        }
-        if (_combo < _nextOverdriveCombo) return;
-        PushOverdriveThreshold();
+        if (config == null || config.overdriveCharge <= 0) return;
+        // Во время форсажа и сразу после него заряд не копится: неуязвимость не должна становиться постоянной.
+        var pickups = PickupManager.Instance;
+        if (pickups != null && (pickups.OverdriveTimeLeft > 0f || pickups.OverdriveCooldownLeft > 0f)) return;
+        if (++_overdriveCharge < config.overdriveCharge) return;
+        _overdriveCharge = 0;
         Overdrives++;
         GameEvents.RaiseOverdrive();
     }
@@ -158,7 +152,7 @@ public class ScoreManager : MonoBehaviour
         Score += Mathf.RoundToInt(basePoints * perkMul) * Multiplier;
         if (!byBlast) _comboTimer = PerkManager.Instance != null ? PerkManager.Instance.ComboWindow : config.comboWindow;
         OnScoreChanged?.Invoke(Score, Multiplier);
-        if (!byBlast) CheckOverdrive();
+        if (!byBlast) ChargeOverdrive();
         // Порог модуля проверяет только GameManager.Update в состоянии Playing: пуля, добившая
         // астероид уже после гибели, открывала выбор поверх экрана смерти и снимала фриз.
 
@@ -217,7 +211,7 @@ public class ScoreManager : MonoBehaviour
         _comboTimer = 0f;
         NearMisses = 0;
         Overdrives = 0;
-        ResetOverdriveThreshold();
+        _overdriveCharge = 0;
         PerkManager.Instance?.ResetRun(); // перки забега сбрасываются (GDD §15.3: счётчик рероллов — за забег)
     }
 

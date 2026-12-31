@@ -113,4 +113,4 @@ MonoBehaviour:
   toughnessStep: 90
   lateGrowthPerMinute: 0.15
   slowdownStart: 45
-  slowdownFactor: 0.75
+  slowdownFactor: 0.4

@@ -15,10 +15,12 @@ public static class GameEvents
     public static System.Action<Vector3> Combo;              // ракета + астероид
 
     public static System.Action<Vector3> NearMiss;           // корабль прошёл вплотную к астероиду (v1.11); точка — ближайший край астероида
-    public static System.Action Overdrive;                   // серия достигла порога форсажа (v1.11)
+    public static System.Action Overdrive;                   // серия зарядила форсаж (v1.11)
+    public static System.Action OverdriveEnded;              // форсаж кончился: взрыв вокруг корабля
 
     public static void RaiseNearMiss(Vector3 p) => NearMiss?.Invoke(p);
     public static void RaiseOverdrive() => Overdrive?.Invoke();
+    public static void RaiseOverdriveEnded() => OverdriveEnded?.Invoke();
     public static void RaiseAsteroidHit(Vector3 p) => AsteroidHit?.Invoke(p);
     public static void RaiseAsteroidDestroyed(Vector3 p, AsteroidSize s, int chain) => AsteroidDestroyed?.Invoke(p, s, chain);
     public static void RaiseAsteroidDespawned(Vector3 p) => AsteroidDespawned?.Invoke(p);

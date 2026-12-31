@@ -29,6 +29,7 @@ public class BlastField : MonoBehaviour
     private ContactFilter2D _filter;
     private MeshRenderer[] _flashes;
     private float[] _flashAge;
+    private Color[] _flashColor;
     private int _nextFlash;
 
     public void Init(PerkConfig config)
@@ -39,6 +40,7 @@ public class BlastField : MonoBehaviour
         var mesh = GeometryFactory.IrregularPolygon(1f, 11, 0.12f).Mesh;
         _flashes = new MeshRenderer[FlashPoolSize];
         _flashAge = new float[FlashPoolSize];
+        _flashColor = new Color[FlashPoolSize];
         for (int i = 0; i < FlashPoolSize; i++)
         {
             var go = new GameObject("BlastFlash");
@@ -66,6 +68,25 @@ public class BlastField : MonoBehaviour
     /// <summary>Разрыв снаряда в точке попадания.</summary>
     public void ExplodeImpact(Vector2 pos, float radius)
         => Enqueue(pos, radius, _config.modules.impactBlastDamage, 1, true, 0f);
+
+    /// <summary>Конец форсажа: сразу разносит всё в радиусе. Последнее звено цепочки: новых взрывов нет,
+    /// серия и следующий форсаж от него не растут.</summary>
+    public void ExplodeOverdrive(Vector2 pos, float radius)
+    {
+        if (radius <= 0f) return;
+        ShowFlash(pos, radius, Palette.Gold);
+        ParticlePool.Instance?.Burst(pos, Palette.Gold, 16, 6f, 12f, 0.5f, 0.12f, 0.28f);
+        int chain = Mathf.Max(1, _config.modules.maxBlastChain);
+        Physics2D.OverlapCircle(pos, radius, _filter, _hits);
+        for (int i = 0; i < _hits.Count; i++)
+        {
+            if (_hits[i] == null) continue;
+            var asteroid = _hits[i].GetComponentInParent<Asteroid>();
+            if (asteroid != null) { asteroid.Shatter(chain); continue; }
+            var missile = _hits[i].GetComponentInParent<Missile>();
+            if (missile != null) missile.Hit(int.MaxValue, missile.transform.position, chain);
+        }
+    }
 
     private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
@@ -101,7 +122,7 @@ public class BlastField : MonoBehaviour
 
     private void Detonate(Blast b)
     {
-        ShowFlash(b.pos, b.radius);
+        ShowFlash(b.pos, b.radius, Palette.Bullet);
         ParticlePool.Instance?.Burst(b.pos, Palette.Bullet, 4, 2f, 4f, 0.3f, 0.08f, 0.16f);
 
         Physics2D.OverlapCircle(b.pos, b.radius, _filter, _hits);
@@ -122,15 +143,16 @@ public class BlastField : MonoBehaviour
         }
     }
 
-    private void ShowFlash(Vector2 pos, float radius)
+    private void ShowFlash(Vector2 pos, float radius, Color color)
     {
         var flash = _flashes[_nextFlash];
         _flashAge[_nextFlash] = 0f;
+        _flashColor[_nextFlash] = color;
         _nextFlash = (_nextFlash + 1) % _flashes.Length;
         flash.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)));
         flash.transform.localScale = Vector3.one * radius;
         flash.enabled = true;
-        SetFlashAlpha(flash, 1f);
+        SetFlashAlpha(flash, color, 1f);
     }
 
     private void TickFlashes()
@@ -142,13 +164,12 @@ public class BlastField : MonoBehaviour
             _flashAge[i] += Time.deltaTime;
             float k = 1f - _flashAge[i] / FlashLife;
             if (k <= 0f) _flashes[i].enabled = false;
-            else SetFlashAlpha(_flashes[i], k);
+            else SetFlashAlpha(_flashes[i], _flashColor[i], k);
         }
     }
 
-    private static void SetFlashAlpha(MeshRenderer flash, float k)
+    private static void SetFlashAlpha(MeshRenderer flash, Color c, float k)
     {
-        Color c = Palette.Bullet;
         c.a = 0.4f * k;
         MaterialProvider.SetColor(flash, c);
     }

@@ -60,7 +60,7 @@ public static class AstroDriftLocalizationSetup
         // v1.11: быстрый перезапуск, риск, форсаж, подсказка управления
         ("retry", "ЕЩЁ РАЗ", "PLAY AGAIN"),
         ("near_miss", "ВПРИТИРКУ! +{0}", "CLOSE CALL! +{0}"),
-        ("overdrive", "ФОРСАЖ!", "OVERDRIVE!"),
+        ("overdrive", "ФОРСАЖ: ТАРАНЬ!", "OVERDRIVE: RAM!"),
         ("hint_hold_left", "ДЕРЖИ СЛЕВА", "HOLD LEFT"),
         ("hint_hold_right", "ДЕРЖИ СПРАВА", "HOLD RIGHT"),
         ("hint_key_left", "A ИЛИ СТРЕЛКА", "A OR ARROW"),

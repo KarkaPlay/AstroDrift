@@ -4,7 +4,8 @@ using UnityEngine;
 /// Щит, форсаж и «впритирку» на корабле (Docs/Art/RunEffects.md). Все формы повторяют силуэт
 /// корабля, цвета ровные, без колец и конфетти:
 /// щит — голубые пластины (слой = заряд), удар раскалывает верхний слой;
-/// форсаж — золотой выхлоп и след, длина выхлопа = остаток времени;
+/// форсаж — золотой корпус, выхлоп и след, длина выхлопа = остаток времени; пока форсаж копится,
+/// короткий выхлоп растёт вместе с зарядом;
 /// впритирку — белые штрихи скорости со стороны астероида.
 /// </summary>
 public class ShipAura : MonoBehaviour
@@ -29,6 +30,7 @@ public class ShipAura : MonoBehaviour
     private const float PulseLife = 0.35f;
     private const float FlameTop = -0.28f;
     private const float FlameLength = 0.85f;
+    private const float ChargeFlame = 0.6f;  // длина выхлопа при полном заряде, доля от форсажной
     private const float SputterTime = 1f;   // последняя секунда форсажа: выхлоп захлёбывается
     private const int BehindHull = ShipController.TrailSortingOrder;
     private const int StreakCount = 3;
@@ -52,6 +54,7 @@ public class ShipAura : MonoBehaviour
     private Layer[] _layers;
     private MeshRenderer _fill;
     private MeshRenderer _flame;
+    private MeshRenderer _ram;
     private LineRenderer _pulse;
     private Shard[] _shards;
     private LineRenderer[] _streaks;
@@ -83,6 +86,7 @@ public class ShipAura : MonoBehaviour
         }
 
         _fill = CreateMesh("ShieldFill", ClosedShape(0f), 1);
+        _ram = CreateMesh("OverdriveHull", ClosedShape(0f), 1);
         _flame = CreateMesh("OverdriveFlame", FlameShape, BehindHull);
         _flame.transform.localPosition = new Vector3(0f, FlameTop, 0f);
         _pulse = CreateLine(transform, "OverdrivePulse", ClosedShape(0f), true);
@@ -217,8 +221,17 @@ public class ShipAura : MonoBehaviour
         bool gap = active && left < SputterTime && Mathf.Repeat(left * 7f, 1f) < 0.4f;
         if (_ship != null) _ship.SetTrailTint(Palette.Gold, gap ? _overdriveBlend * 0.35f : _overdriveBlend);
 
-        _flame.enabled = _overdriveBlend > 0f;
-        if (_flame.enabled)
+        _ram.enabled = _overdriveBlend > 0f;
+        if (_ram.enabled) MaterialProvider.SetColor(_ram, WithAlpha(Palette.Gold, _overdriveBlend * (gap ? 0.15f : 0.45f)));
+
+        float charge = alive && !active && ScoreManager.Instance != null ? ScoreManager.Instance.OverdriveCharge01 : 0f;
+        _flame.enabled = _overdriveBlend > 0f || charge > 0f;
+        if (_overdriveBlend <= 0f && charge > 0f)
+        {
+            _flame.transform.localScale = new Vector3(0.6f, FlameLength * ChargeFlame * charge, 1f);
+            MaterialProvider.SetColor(_flame, Palette.Gold);
+        }
+        else if (_flame.enabled)
         {
             float remain = active ? left / Mathf.Max(0.01f, _overdriveFull) : 0f;
             float flicker = 1f + 0.10f * Mathf.Sin(Time.time * 47f) + 0.06f * Mathf.Sin(Time.time * 29f);

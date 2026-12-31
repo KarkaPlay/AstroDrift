@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Пикапы (GDD §4.6/§6): дроп из убитых врагов (один ролл на таблицу дропа × pickupDropMultiplier
-/// фазы), гейт PilotProgressManager.IsUnlocked (двойной гейт §15.4), максимум 4 на земле,
+/// Пикапы (GDD §4.6/§6): усиления падают из астероидов по времени (asteroidDropInterval), а не с каждого
+/// убийства; щит — роллом из ракет × pickupDropMultiplier фазы. Гейт PilotProgressManager.IsUnlocked (двойной гейт §15.4), максимум 4 на земле,
 /// максимум maxActiveEffects уникальных типов временных эффектов; все эффекты стакуются отдельно.
 /// </summary>
 public class PickupManager : MonoBehaviour
@@ -25,10 +25,14 @@ public class PickupManager : MonoBehaviour
     private readonly List<Pickup> _onGround = new List<Pickup>();
     private readonly List<TimedEffectStack> _effects = new List<TimedEffectStack>();
     private long _nextEffectOrder;
+    private float _dropTimer; // до следующего усиления из астероида
 
     public int ShieldCharges { get; private set; }
     /// <summary>Сколько секунд форсажа осталось (v1.11): для ауры корабля.</summary>
     public float OverdriveTimeLeft { get; private set; }
+    /// <summary>Сколько секунд после форсажа заряд ещё не копится.</summary>
+    public float OverdriveCooldownLeft { get; private set; }
+    private float _overdriveCooldown;
     public bool HasShield => ShieldCharges > 0; // механический щит (пикап или rewarded-стартовый, §4.6)
 
     public void Init(PickupConfig cfg, DifficultyConfig diff, Transform poolParent)
@@ -71,6 +75,8 @@ public class PickupManager : MonoBehaviour
         _nextEffectOrder = 0;
         ShieldCharges = 0;
         OverdriveTimeLeft = 0f;
+        OverdriveCooldownLeft = 0f;
+        _dropTimer = config.asteroidDropInterval * 0.5f;
     }
 
     /// <summary>Rewarded-стартовый щит (§4.2): тот же механический щит, что пикап Shield.</summary>
@@ -81,13 +87,40 @@ public class PickupManager : MonoBehaviour
     private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
         if (size == AsteroidSize.Small) return; // только средний/крупный
+        // Частота не зависит от числа убитых: шанс с каждого камня в плотном поле засыпал игрока усилениями.
+        // В форсаже не роняем: корабль таранит камни и подобрал бы усиление вслепую.
+        if (_dropTimer > 0f || OverdriveTimeLeft > 0f || _onGround.Count >= config.maxPickupsOnGround) return;
+        var def = PickAsteroidDrop();
+        if (def == null) return;
+        TrySpawnPickup(def, pos);
+        _dropTimer = config.asteroidDropInterval * Random.Range(0.8f, 1.2f);
+    }
+
+    /// <summary>Случайное открытое усиление по весам dropChanceAsteroid.</summary>
+    private PickupDef PickAsteroidDrop()
+    {
+        float total = 0f;
+        foreach (var def in config.pickups)
+            if (DropsFromAsteroid(def)) total += def.dropChanceAsteroid;
+        float roll = Random.value * total;
+        PickupDef last = null;
         foreach (var def in config.pickups)
         {
-            float chance = def.dropChanceAsteroid * DropMultiplier();
-            if (def.type == PickupType.Shield) continue; // Shield только из ракет
-            if (TryRoll(def, chance, pos)) return;       // один ролл на врага
+            if (!DropsFromAsteroid(def)) continue;
+            last = def;
+            roll -= def.dropChanceAsteroid;
+            if (roll <= 0f) break;
         }
+        return last;
     }
+
+    private static bool DropsFromAsteroid(PickupDef def)
+        => def.type != PickupType.Shield && def.dropChanceAsteroid > 0f && IsUnlocked(def);
+
+    /// <summary>Гейт доступности (§15.4.3).</summary>
+    private static bool IsUnlocked(PickupDef def)
+        => def.unlockedByDefault
+           || (PilotProgressManager.Instance != null && PilotProgressManager.Instance.IsUnlocked(def.type.ToString()));
 
     private void OnMissileDestroyed(Vector3 pos, int chain)
     {
@@ -112,12 +145,10 @@ public class PickupManager : MonoBehaviour
         Debug.Log($"[PickupDebug] roll {def.type}: chance={chance:0.###} → {(hit ? "DROP" : "miss")}");
 #endif
         if (!hit) return false;
-        // Гейт доступности (§15.4.3): PickupManager проверяет через PilotProgressManager
-        var pilot = PilotProgressManager.Instance;
-        bool unlocked = def.unlockedByDefault || (pilot != null && pilot.IsUnlocked(def.type.ToString()));
+        bool unlocked = IsUnlocked(def);
 #if UNITY_EDITOR
         if (!unlocked)
-            Debug.Log($"[PickupDebug] {def.type}: заблокирован гейтом (pilotLevel={pilot?.PilotLevel ?? -1}, unlockedByDefault={def.unlockedByDefault})");
+            Debug.Log($"[PickupDebug] {def.type}: заблокирован гейтом (unlockedByDefault={def.unlockedByDefault})");
 #endif
         if (!unlocked) return false;
         // Щит может выпадать, пока не набран настроенный предел зарядов.
@@ -155,7 +186,15 @@ public class PickupManager : MonoBehaviour
         // На экране смерти эффекты заморожены; Continue возобновит их с остатка.
         if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing) return;
 
-        if (OverdriveTimeLeft > 0f) OverdriveTimeLeft = Mathf.Max(0f, OverdriveTimeLeft - Time.deltaTime);
+        _dropTimer -= Time.deltaTime;
+        if (OverdriveTimeLeft > 0f)
+        {
+            OverdriveTimeLeft = Mathf.Max(0f, OverdriveTimeLeft - Time.deltaTime);
+            if (OverdriveTimeLeft > 0f) return; // стрельба молчит, поэтому и время усилений стоит
+            OverdriveCooldownLeft = _overdriveCooldown;
+            GameEvents.RaiseOverdriveEnded();
+        }
+        else if (OverdriveCooldownLeft > 0f) OverdriveCooldownLeft -= Time.deltaTime;
 
         for (int i = _effects.Count - 1; i >= 0; i--)
         {
@@ -199,14 +238,13 @@ public class PickupManager : MonoBehaviour
         AddTimedEffect(def.type, def.duration);
     }
 
-    /// <summary>Форсаж (v1.11): ускоренный веерный огонь на duration секунд.
-    /// Использует те же стаки и лимиты, что пикапы, поэтому не ломает их потолок.</summary>
-    public void StartOverdrive(float duration)
+    /// <summary>Форсаж: duration секунд корабль неуязвим, быстрее и таранит всё (ShipController.Ramming),
+    /// пушки молчат. Конец — GameEvents.OverdriveEnded, после него заряд cooldown секунд не копится.</summary>
+    public void StartOverdrive(float duration, float cooldown)
     {
         if (duration <= 0f) return;
-        AddTimedEffect(PickupType.RapidFire, duration);
-        AddTimedEffect(PickupType.SpreadShot, duration);
         OverdriveTimeLeft = Mathf.Max(OverdriveTimeLeft, duration);
+        _overdriveCooldown = Mathf.Max(0f, cooldown);
     }
 
     private void AddTimedEffect(PickupType type, float duration)
