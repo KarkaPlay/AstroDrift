@@ -29,6 +29,9 @@ public static class AstroDriftLocalizationSetup
         // Перк-левелап оверлей (GDD §15.3)
         ("levelup_title", "УРОВЕНЬ ПОВЫШЕН!", "LEVEL UP!"),
         ("levelup_choose", "ВЫБЕРИ УЛУЧШЕНИЕ", "CHOOSE AN UPGRADE"),
+        // v1.12: сколько мест для модулей занято в этом забеге
+        ("levelup_slots", "МОДУЛИ НА КОРАБЛЕ: {0} ИЗ {1}", "SHIP MODULES: {0} OF {1}"),
+        ("levelup_slots_full", "КОРАБЛЬ ПОЛОН — УСИЛЬ СВОИ МОДУЛИ", "SHIP IS FULL — BOOST YOUR MODULES"),
         ("levelup_new", "НОВОЕ", "NEW"),
         ("reroll_cta", "ОБНОВИТЬ ВЫБОР", "REFRESH CHOICES"),
         ("reroll_caption", "ПОСМОТРЕТЬ РЕКЛАМУ", "WATCH AD"),

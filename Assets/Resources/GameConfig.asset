@@ -47,7 +47,6 @@ MonoBehaviour:
   asteroidDespawnMargin: 8
   firstAsteroidDelay: 1
   minSpawnDistance: 2.5
-  maxAsteroids: 15
   asteroidFrontBias: 0.8
   asteroidFrontHalfAngle: 25
   hitFlashTime: 0.03
@@ -69,12 +68,14 @@ MonoBehaviour:
   nearMissScore: 25
   nearMissMinAge: 0.6
   overdriveComboStart: 8
-  overdriveComboStep: 12
+  overdriveComboStep: 20
   overdriveDuration: 4
   noviceShieldRuns: 5
-  levelUpScoreThresholds: c800000058020000dc05000088130000401f0000e02e000068420000d859000030750000
+  noviceShieldCharges: 2
+  levelUpScoreThresholds: c800000058020000dc050000a00f0000401f0000b0360000f0550000007d0000e0ab0000
+  levelUpTailGrowth: 2000
   startShieldDailyRewarded: 1
-  startShieldUnlockPilotLevel: 8
+  startShieldUnlockPilotLevel: 3
   deathSlowmoScale: 0.3
   deathSlowmoDuration: 0.9
   menuZoomDivisor: 2.25

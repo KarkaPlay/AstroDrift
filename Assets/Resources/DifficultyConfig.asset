@@ -16,6 +16,7 @@ MonoBehaviour:
   - time: 0
     shipSpeed: 3.2
     asteroidSpawnRate: 1.28
+    maxAsteroids: 15
     bigAsteroidChance: 0
     asteroidSpeedMin: 0.45
     asteroidSpeedMax: 1
@@ -31,6 +32,7 @@ MonoBehaviour:
   - time: 30
     shipSpeed: 3.6
     asteroidSpawnRate: 1.51
+    maxAsteroids: 15
     bigAsteroidChance: 0.15
     asteroidSpeedMin: 0.58
     asteroidSpeedMax: 1.3
@@ -46,6 +48,7 @@ MonoBehaviour:
   - time: 60
     shipSpeed: 4.1
     asteroidSpawnRate: 1.74
+    maxAsteroids: 15
     bigAsteroidChance: 0.25
     asteroidSpeedMin: 0.75
     asteroidSpeedMax: 1.7
@@ -60,14 +63,15 @@ MonoBehaviour:
     turretCount: 0
   - time: 120
     shipSpeed: 4.9
-    asteroidSpawnRate: 2.2
+    asteroidSpawnRate: 2.42
+    maxAsteroids: 17
     bigAsteroidChance: 0.35
     asteroidSpeedMin: 1.05
     asteroidSpeedMax: 2.4
     missileInterval: 7
     missileSpeed: 8.2
     missileTurnRate: 52
-    maxMissiles: 4
+    maxMissiles: 4.5
     perkThresholdScore: 8000
     pickupDropMultiplier: 1.5
     droneWaveInterval: 20
@@ -75,14 +79,15 @@ MonoBehaviour:
     turretCount: 1
   - time: 180
     shipSpeed: 5.8
-    asteroidSpawnRate: 2.4
+    asteroidSpawnRate: 2.88
+    maxAsteroids: 18.5
     bigAsteroidChance: 0.4
     asteroidSpeedMin: 1.35
     asteroidSpeedMax: 3.1
-    missileInterval: 5
+    missileInterval: 4.35
     missileSpeed: 8.5
     missileTurnRate: 60
-    maxMissiles: 5
+    maxMissiles: 6
     perkThresholdScore: 12000
     pickupDropMultiplier: 1.75
     droneWaveInterval: 15
@@ -90,16 +95,20 @@ MonoBehaviour:
     turretCount: 2
   - time: 300
     shipSpeed: 7.5
-    asteroidSpawnRate: 2.4
+    asteroidSpawnRate: 3.36
+    maxAsteroids: 22
     bigAsteroidChance: 0.45
     asteroidSpeedMin: 1.8
     asteroidSpeedMax: 4.2
-    missileInterval: 5
+    missileInterval: 3
     missileSpeed: 8.8
     missileTurnRate: 65
-    maxMissiles: 5
+    maxMissiles: 7
     perkThresholdScore: 17000
     pickupDropMultiplier: 2
     droneWaveInterval: 12
     dronesPerWave: 5
     turretCount: 2
+  toughnessStart: 120
+  toughnessStep: 90
+  lateGrowthPerMinute: 0.15

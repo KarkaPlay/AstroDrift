@@ -247,7 +247,8 @@ public class GameManager : MonoBehaviour
         if (_ui != null && _ui.ConsumeStartShield())
             PickupManager.Instance?.GrantStartShield();
         if (runsTotal <= _config.noviceShieldRuns)
-            PickupManager.Instance?.GrantStartShield();
+            for (int i = 0; i < _config.noviceShieldCharges; i++)
+                PickupManager.Instance?.GrantStartShield();
     }
 
     private void LogRunEnded(string cause)

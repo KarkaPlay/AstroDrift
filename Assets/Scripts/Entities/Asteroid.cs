@@ -48,8 +48,10 @@ public class Asteroid : Poolable
     }
 
     /// <summary>Запуск астероида в пуле: генерация формы, физика, направление.</summary>
-    public void Spawn(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angularSpeed)
+    /// <param name="bonusHp">Прибавка к прочности по времени забега; мелкие её не получают.</param>
+    public void Spawn(AsteroidSize size, Vector2 pos, Vector2 dir, float speed, float angularSpeed, int bonusHp = 0)
     {
+        if (size == AsteroidSize.Small) bonusHp = 0;
         _size = size;
         _active = true;
         transform.position = pos;
@@ -62,7 +64,7 @@ public class Asteroid : Poolable
         _mf.sharedMesh = data.Mesh;
         _collider.points = data.Outline;
         _mr.sharedMaterial = MaterialProvider.Shared;
-        _restingColor = Palette.AsteroidShade(Random.value);
+        _restingColor = Palette.AsteroidShade(Random.value, bonusHp);
         MaterialProvider.SetColor(_mr, _restingColor);
 
         // Контур (LineRenderer) — тёмный #1F1F1F, толщина 0.02 (VisualStyle §5)
@@ -75,7 +77,7 @@ public class Asteroid : Poolable
                 lr.SetPosition(i, new Vector3(data.Outline[i].x, data.Outline[i].y, 0f));
         }
 
-        _hp = def.hp;
+        _hp = def.hp + bonusHp;
         _childSize = def.childSize;
         _childCount = def.childCount;
         _dir = dir.normalized;

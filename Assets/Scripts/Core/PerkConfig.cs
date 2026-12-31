@@ -10,6 +10,8 @@ using UnityEngine;
 public class PerkConfig : ScriptableObject
 {
     public int offerCount = 3;          // карт в окне выбора
+    [Tooltip("Сколько РАЗНЫХ модулей помещается на корабль за забег; дальше предлагаются только улучшения установленных. 0 = без лимита")]
+    public int maxModulesPerRun = 4;
     public int stubScoreBonus = 500;    // заглушка при пустом пуле (без оверлея, без фриза)
     public int rerollPerRun = 1;        // rewarded-рероллов за ЗАБЕГ (не за левелап), GDD §10.1/§15.3
     public int freeRerollsPerRun = 1;   // бесплатных рероллов за ЗАБЕГ (первый — без рекламы), GDD §15.3

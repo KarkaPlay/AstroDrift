@@ -37,7 +37,8 @@ public static class MenuProgressPresentationVerification
         var pendingFields = new[] { "_pendingXpGain", "_pendingXpStart", "_hasPendingRunResult" }
             .Select(n => typeof(GameUI).GetField(n, flags)).ToArray();
         var pending = pendingFields.ToDictionary(f => f, f => f.GetValue(ui));
-        int divisor = ((PilotProgressConfig)typeof(PilotProgressManager).GetField("config", flags).GetValue(pilot)).xpPerScoreDivisor;
+        float perSqrt = ((PilotProgressConfig)typeof(PilotProgressManager).GetField("config", flags).GetValue(pilot)).xpPerSqrtScore;
+        Func<int, int> scoreFor = xp => Mathf.RoundToInt(xp / perSqrt * (xp / perSqrt)); // обратная к PilotProgressConfig.RunXp
         var report = new List<string>();
         bool restored = false;
         Action restore = () =>
@@ -61,8 +62,8 @@ public static class MenuProgressPresentationVerification
             foreach (int gain in new[] { 0, 50, 200, 1100, 3000 })
             {
                 begin(400);
-                pilot.GrantRunXp(gain * divisor);
-                pilot.GrantRunXp(gain * divisor); // Home repeats the death grant.
+                pilot.GrantRunXp(scoreFor(gain));
+                pilot.GrantRunXp(scoreFor(gain)); // Home repeats the death grant.
                 Assert(pilot.Xp == 400 + gain, "Duplicate XP grant");
                 Assert(pilot.RunXpEarned == gain, "Run total was lost");
                 Assert((int)pendingFields[0].GetValue(ui) == gain, "UI lost the complete run result");
@@ -70,9 +71,9 @@ public static class MenuProgressPresentationVerification
                 report.Add("PASS gain=" + gain + " level=" + pilot.PilotLevel + " repeated Home preserved total");
             }
             begin(400);
-            pilot.GrantRunXp(200 * divisor);
-            pilot.GrantRunXp(3000 * divisor); // Continue: cumulative score, only delta is saved.
-            pilot.GrantRunXp(3000 * divisor);
+            pilot.GrantRunXp(scoreFor(200));
+            pilot.GrantRunXp(scoreFor(3000)); // Continue: cumulative score, only delta is saved.
+            pilot.GrantRunXp(scoreFor(3000));
             Assert(pilot.Xp == 3400 && pilot.RunXpEarned == 3000, "Continue result is incorrect");
             report.Add("PASS Continue earned 3000, saved total 3400");
             ui.ShowStartCascade();
@@ -93,7 +94,7 @@ public static class MenuProgressPresentationVerification
                     ui.ShowStartCascade();
                     Assert(typeof(GameUI).GetField("_menuProgressAnim", flags).GetValue(ui) == null, "Result replayed");
                     report.Add("PASS result does not replay on a second menu show");
-                    begin(400); pilot.GrantRunXp(3000 * divisor); ui.ShowStartCascade(); ui.ShowStartImmediate();
+                    begin(400); pilot.GrantRunXp(scoreFor(3000)); ui.ShowStartCascade(); ui.ShowStartImmediate();
                     Assert(card.DisplayedLevel == 3 && !card.RunFeedback.gameObject.activeSelf, "Interrupted feedback was not cleaned up");
                     report.Add("PASS interrupted animation restores final level and hides feedback");
                     EditorApplication.update -= tick;

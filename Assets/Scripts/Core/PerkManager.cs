@@ -53,15 +53,16 @@ public class PerkManager : MonoBehaviour
         _freeRerollsLeft = config != null ? Mathf.Max(0, config.freeRerollsPerRun) : 1;
     }
 
-    /// <summary>После конца массива каждый следующий интервал растёт на 1000, GDD §6.</summary>
+    /// <summary>После конца массива каждый следующий интервал растёт на levelUpTailGrowth, GDD §6.</summary>
     private int ThresholdAt(int index)
     {
         int[] t = gameConfig != null ? gameConfig.levelUpScoreThresholds : null;
         if (t == null || t.Length == 0) return int.MaxValue;
         if (index < t.Length) return t[index];
         long lastDiff = t.Length > 1 ? System.Math.Max(1000L, (long)t[t.Length - 1] - t[t.Length - 2]) : 1000L;
+        long growth = System.Math.Max(0, gameConfig.levelUpTailGrowth);
         long extra = (long)index - t.Length + 1;
-        long threshold = t[t.Length - 1] + extra * lastDiff + 1000L * extra * (extra + 1) / 2;
+        long threshold = t[t.Length - 1] + extra * lastDiff + growth * extra * (extra + 1) / 2;
         return (int)System.Math.Min(int.MaxValue, threshold);
     }
 
@@ -129,13 +130,15 @@ public class PerkManager : MonoBehaviour
         if (config == null) return null;
         var pool = new List<PerkDefinition>();
         var perks = config.perks;
-        int pilotLevel = PilotProgressManager.Instance != null ? PilotProgressManager.Instance.PilotLevel : 0;
+        var pilot = PilotProgressManager.Instance;
+        bool slotsFull = SlotsFull;
         for (int i = 0; i < perks.Length; i++)
         {
             var p = perks[i];
-            bool levelOk = p.unlockedByDefault || pilotLevel >= p.unlockPilotLevel; // двойной гейт: пилот-уровень (§15.4)
-            if (!levelOk) continue;
+            // Гейт пилота (§15.4) — общий с пикапами и экраном прокачки
+            if (!p.unlockedByDefault && (pilot == null || !pilot.IsUnlocked(p.id.ToString()))) continue;
             _stacks.TryGetValue(p.id, out int st);
+            if (slotsFull && st == 0) continue; // места заняты: только улучшения установленных модулей
             if (st >= p.maxStacks) continue;
             pool.Add(p);
         }
@@ -258,6 +261,14 @@ public class PerkManager : MonoBehaviour
             if (perks[i].id == id) return perks[i].valuePerStack;
         return 0f;
     }
+
+    /// <summary>Сколько разных модулей установлено в этом забеге.</summary>
+    public int ModulesInstalled => _stacks.Count;
+
+    /// <summary>Мест для модулей на корабле; 0 = без лимита.</summary>
+    public int ModuleSlots => config != null ? Mathf.Max(0, config.maxModulesPerRun) : 0;
+
+    public bool SlotsFull => ModuleSlots > 0 && ModulesInstalled >= ModuleSlots;
 
     /// <summary>Стаки конкретного перка (UI/дебаг).</summary>
     public int GetStacks(PerkId id) => Stacks(id);

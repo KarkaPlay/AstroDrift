@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: PerkConfig
   m_EditorClassIdentifier: Assembly-CSharp::PerkConfig
   offerCount: 3
+  maxModulesPerRun: 4
   stubScoreBonus: 500
   rerollPerRun: 1
   freeRerollsPerRun: 1

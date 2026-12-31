@@ -10,15 +10,37 @@ public class DifficultyConfig : ScriptableObject
 {
     [SerializeField] private PhaseParams[] phases = Array.Empty<PhaseParams>();
 
+    [Header("Рост после таблицы фаз (v1.12)")]
+    [Tooltip("Прочность: с какой секунды средние и крупные астероиды получают +1 HP. 0 = выключено")]
+    [SerializeField] private float toughnessStart = 120f;
+    [Tooltip("Прочность: через сколько секунд добавляется ещё +1 HP")]
+    [SerializeField] private float toughnessStep = 90f;
+    [Tooltip("После последней фазы поток и скорость астероидов растут на эту долю в минуту. 0 = сложность стоит на месте")]
+    [SerializeField] private float lateGrowthPerMinute = 0.15f;
+
     public float ShipSpeedAt(float t) => Eval(t, p => p.shipSpeed);
-    public float AsteroidSpawnRateAt(float t) => Eval(t, p => p.asteroidSpawnRate);
+    public float AsteroidSpawnRateAt(float t) => Eval(t, p => p.asteroidSpawnRate) * LateGrowthAt(t);
     public float BigAsteroidChanceAt(float t) => Eval(t, p => p.bigAsteroidChance);
-    public float AsteroidSpeedMinAt(float t) => Eval(t, p => p.asteroidSpeedMin);
-    public float AsteroidSpeedMaxAt(float t) => Eval(t, p => p.asteroidSpeedMax);
+    public float AsteroidSpeedMinAt(float t) => Eval(t, p => p.asteroidSpeedMin) * LateGrowthAt(t);
+    public float AsteroidSpeedMaxAt(float t) => Eval(t, p => p.asteroidSpeedMax) * LateGrowthAt(t);
+    public int MaxAsteroidsAt(float t) => Mathf.RoundToInt(Eval(t, p => p.maxAsteroids));
     public float MissileSpeedAt(float t) => Eval(t, p => p.missileSpeed);
     public float MissileTurnRateAt(float t) => Eval(t, p => p.missileTurnRate);
     public int MaxMissilesAt(float t) => Mathf.RoundToInt(Eval(t, p => p.maxMissiles));
     public float PickupDropMultiplierAt(float t) => Eval(t, p => p.pickupDropMultiplier);
+
+    /// <summary>Прибавка к HP средних и крупных астероидов: веер форсажа не должен вечно сносить всё с одного попадания.</summary>
+    public int BonusHpAt(float t)
+    {
+        if (toughnessStart <= 0f || t < toughnessStart) return 0;
+        return 1 + Mathf.FloorToInt((t - toughnessStart) / Mathf.Max(1f, toughnessStep));
+    }
+
+    private float LateGrowthAt(float t)
+    {
+        if (phases.Length == 0) return 1f;
+        return 1f + Mathf.Max(0f, lateGrowthPerMinute) * Mathf.Max(0f, t - phases[phases.Length - 1].time) / 60f;
+    }
 
     /// <summary>Максимум maxMissiles по всем фазам (UX5.8: прогрев пула индикаторов).</summary>
     public int MaxMissilesOverall()
@@ -69,7 +91,7 @@ public class DifficultyConfig : ScriptableObject
     {
         public PhaseParams(float dropMult)
         {
-            time = 0f; shipSpeed = 0f; asteroidSpawnRate = 0f; bigAsteroidChance = 0f;
+            time = 0f; shipSpeed = 0f; asteroidSpawnRate = 0f; maxAsteroids = 15f; bigAsteroidChance = 0f;
             asteroidSpeedMin = 0f; asteroidSpeedMax = 0f;
             missileInterval = 0f; missileSpeed = 0f; missileTurnRate = 0f; maxMissiles = 0;
             perkThresholdScore = 0; pickupDropMultiplier = dropMult;
@@ -80,6 +102,7 @@ public class DifficultyConfig : ScriptableObject
         [Header("Корабль")] public float shipSpeed;
 
         [Header("Астероиды")] public float asteroidSpawnRate; // шт/сек
+        [Tooltip("Лимит астероидов на поле, вместе с осколками")] public float maxAsteroids;
         [Range(0f, 1f)] public float bigAsteroidChance;
         public float asteroidSpeedMin;
         public float asteroidSpeedMax;
@@ -103,12 +126,12 @@ public class DifficultyConfig : ScriptableObject
     {
         phases = new[]
         {
-            new PhaseParams { time = 0f,   shipSpeed = 3.2f, asteroidSpawnRate = 1.28f, bigAsteroidChance = 0f,    asteroidSpeedMin = 0.45f, asteroidSpeedMax = 1.00f, missileInterval = 15f, missileSpeed = 7.5f, missileTurnRate = 35f, maxMissiles = 1, perkThresholdScore = 1000,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
-            new PhaseParams { time = 30f,  shipSpeed = 3.6f, asteroidSpawnRate = 1.51f, bigAsteroidChance = 0.15f, asteroidSpeedMin = 0.58f, asteroidSpeedMax = 1.30f, missileInterval = 11f, missileSpeed = 7.7f, missileTurnRate = 40f, maxMissiles = 2, perkThresholdScore = 2500,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
-            new PhaseParams { time = 60f,  shipSpeed = 4.1f, asteroidSpawnRate = 1.74f, bigAsteroidChance = 0.25f, asteroidSpeedMin = 0.75f, asteroidSpeedMax = 1.70f, missileInterval = 9f,  missileSpeed = 7.9f, missileTurnRate = 45f, maxMissiles = 3, perkThresholdScore = 5000,  pickupDropMultiplier = 1.25f, droneWaveInterval = 25f, dronesPerWave = 3, turretCount = 0 },
-            new PhaseParams { time = 120f, shipSpeed = 4.9f, asteroidSpawnRate = 2.2f, bigAsteroidChance = 0.35f, asteroidSpeedMin = 1.05f, asteroidSpeedMax = 2.40f, missileInterval = 7f,  missileSpeed = 8.2f, missileTurnRate = 52f, maxMissiles = 4, perkThresholdScore = 8000,  pickupDropMultiplier = 1.5f,  droneWaveInterval = 20f, dronesPerWave = 4, turretCount = 1 },
-            new PhaseParams { time = 180f, shipSpeed = 5.8f, asteroidSpawnRate = 2.4f, bigAsteroidChance = 0.40f, asteroidSpeedMin = 1.35f, asteroidSpeedMax = 3.10f, missileInterval = 5f,  missileSpeed = 8.5f, missileTurnRate = 60f, maxMissiles = 5, perkThresholdScore = 12000, pickupDropMultiplier = 1.75f, droneWaveInterval = 15f, dronesPerWave = 5, turretCount = 2 },
-            new PhaseParams { time = 300f, shipSpeed = 7.5f, asteroidSpawnRate = 2.4f, bigAsteroidChance = 0.45f, asteroidSpeedMin = 1.8f, asteroidSpeedMax = 4.2f, missileInterval = 5f,  missileSpeed = 8.8f, missileTurnRate = 65f, maxMissiles = 5, perkThresholdScore = 17000, pickupDropMultiplier = 2.0f,  droneWaveInterval = 12f, dronesPerWave = 5, turretCount = 2 },
+            new PhaseParams { time = 0f,   shipSpeed = 3.2f, asteroidSpawnRate = 1.28f, maxAsteroids = 15f, bigAsteroidChance = 0f,    asteroidSpeedMin = 0.45f, asteroidSpeedMax = 1.00f, missileInterval = 15f, missileSpeed = 7.5f, missileTurnRate = 35f, maxMissiles = 1f, perkThresholdScore = 1000,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
+            new PhaseParams { time = 30f,  shipSpeed = 3.6f, asteroidSpawnRate = 1.51f, maxAsteroids = 15f, bigAsteroidChance = 0.15f, asteroidSpeedMin = 0.58f, asteroidSpeedMax = 1.30f, missileInterval = 11f, missileSpeed = 7.7f, missileTurnRate = 40f, maxMissiles = 2f, perkThresholdScore = 2500,  pickupDropMultiplier = 1.0f,  droneWaveInterval = 0f,  dronesPerWave = 0, turretCount = 0 },
+            new PhaseParams { time = 60f,  shipSpeed = 4.1f, asteroidSpawnRate = 1.74f, maxAsteroids = 15f, bigAsteroidChance = 0.25f, asteroidSpeedMin = 0.75f, asteroidSpeedMax = 1.70f, missileInterval = 9f,  missileSpeed = 7.9f, missileTurnRate = 45f, maxMissiles = 3f, perkThresholdScore = 5000,  pickupDropMultiplier = 1.25f, droneWaveInterval = 25f, dronesPerWave = 3, turretCount = 0 },
+            new PhaseParams { time = 120f, shipSpeed = 4.9f, asteroidSpawnRate = 2.42f, maxAsteroids = 17f, bigAsteroidChance = 0.35f, asteroidSpeedMin = 1.05f, asteroidSpeedMax = 2.40f, missileInterval = 7f,  missileSpeed = 8.2f, missileTurnRate = 52f, maxMissiles = 4.5f, perkThresholdScore = 8000,  pickupDropMultiplier = 1.5f,  droneWaveInterval = 20f, dronesPerWave = 4, turretCount = 1 },
+            new PhaseParams { time = 180f, shipSpeed = 5.8f, asteroidSpawnRate = 2.88f, maxAsteroids = 18.5f, bigAsteroidChance = 0.40f, asteroidSpeedMin = 1.35f, asteroidSpeedMax = 3.10f, missileInterval = 4.35f,  missileSpeed = 8.5f, missileTurnRate = 60f, maxMissiles = 6f, perkThresholdScore = 12000, pickupDropMultiplier = 1.75f, droneWaveInterval = 15f, dronesPerWave = 5, turretCount = 2 },
+            new PhaseParams { time = 300f, shipSpeed = 7.5f, asteroidSpawnRate = 3.36f, maxAsteroids = 22f, bigAsteroidChance = 0.45f, asteroidSpeedMin = 1.8f, asteroidSpeedMax = 4.2f, missileInterval = 3f,  missileSpeed = 8.8f, missileTurnRate = 65f, maxMissiles = 7f, perkThresholdScore = 17000, pickupDropMultiplier = 2.0f,  droneWaveInterval = 12f, dronesPerWave = 5, turretCount = 2 },
         };
     }
 }
