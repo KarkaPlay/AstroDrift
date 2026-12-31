@@ -539,7 +539,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 42116226636308496
-    m_Localized: "SECTOR {0}: {1}"
+    m_Localized: "SECTOR {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636312001
+    m_Localized: "NEXT: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 42116226636308497

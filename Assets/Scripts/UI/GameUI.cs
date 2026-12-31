@@ -139,6 +139,7 @@ public class GameUI : MonoBehaviour
                 pauseToggleBtn = scoreHudPanel.PauseButton;
                 pauseBtn = pauseToggleBtn.gameObject;
             }
+            SectorHudView.Create(scoreHudPanel.transform);
         }
         ApplyAdaptiveStartLayout();
 

@@ -539,6 +539,10 @@ MonoBehaviour:
     m_Key: sector_title
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636312001
+    m_Key: sector_next
+    m_Metadata:
+      m_Items: []
   - m_Id: 42116226636308497
     m_Key: sector_name_belt
     m_Metadata:

@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Ведёт забег по секторам (SectorConfig): объявляет сектор и событие, запускает события
-/// через спавнеры, в передышке восстанавливает щит. Время — GameManager.RunTime, поэтому пауза,
-/// выбор модуля и «Продолжить» ритм не сбивают.
+/// Ведёт забег по секторам (SectorConfig): запускает события через спавнеры, в передышке
+/// восстанавливает щит. Показывает всё это SectorHudView, он читает состояние отсюда.
+/// Время — GameManager.RunTime, поэтому пауза, выбор модуля и «Продолжить» ритм не сбивают.
 /// </summary>
 public class SectorDirector : MonoBehaviour
 {
@@ -24,6 +24,8 @@ public class SectorDirector : MonoBehaviour
     private MissileSpawner _missiles;
     private readonly List<RunningEvent> _events = new List<RunningEvent>();
     private int _defIndex = -1;
+    private int _nextDefIndex = -1; // выбран заранее: HUD показывает, что будет дальше
+    private float _phaseStart;
     private bool _started;
 
     /// <summary>Номер сектора в забеге, с 0.</summary>
@@ -31,6 +33,28 @@ public class SectorDirector : MonoBehaviour
     public Phase CurrentPhase { get; private set; }
     private SectorDef Def => _defIndex >= 0 ? _config.sectors[_defIndex] : null;
     public string SectorId => Def != null ? Def.id : "";
+
+    // ——— Для HUD ———
+
+    /// <summary>Текущий сектор; null — забег ещё не начался или секторы выключены.</summary>
+    public SectorDef Current => Def;
+    public SectorDef Next => _nextDefIndex >= 0 ? _config.sectors[_nextDefIndex] : null;
+    /// <summary>Доля пройденного сектора, 0…1.</summary>
+    public float Progress01 { get; private set; }
+    public float EventStart01 => Mathf.Clamp01(1f - (_config.eventDuration + _config.breatherDuration) / _config.sectorDuration);
+    public float BreatherStart01 => Mathf.Clamp01(1f - _config.breatherDuration / _config.sectorDuration);
+    /// <summary>Сколько секунд идёт текущая фаза.</summary>
+    public float PhaseElapsed => GameManager.Instance != null ? GameManager.Instance.RunTime - _phaseStart : 0f;
+    /// <summary>Щит вернулся в начале этой передышки (а не был цел и без неё).</summary>
+    public bool ShieldRestored { get; private set; }
+    /// <summary>Ключ GameTexts: событие текущего сектора.</summary>
+    public string EventKey => Def == null ? "" : Def.sectorEvent switch
+    {
+        SectorEvent.Wall => "event_wall",
+        SectorEvent.Salvo => "event_salvo",
+        SectorEvent.SideStream => "event_stream",
+        _ => "event_giants",
+    };
 
     /// <summary>Сторона, откуда идёт поток; null — потока нет.</summary>
     public Vector2? StreamFrom { get; private set; }
@@ -65,6 +89,10 @@ public class SectorDirector : MonoBehaviour
         _events.Clear();
         _started = false;
         _defIndex = -1;
+        _nextDefIndex = -1;
+        _phaseStart = 0f;
+        Progress01 = 0f;
+        ShieldRestored = false;
         SectorIndex = 0;
         CurrentPhase = Phase.Flight;
         StreamFrom = null;
@@ -84,6 +112,7 @@ public class SectorDirector : MonoBehaviour
             : left <= _config.breatherDuration + _config.eventDuration ? Phase.Event
             : Phase.Flight;
         if (phase != CurrentPhase) EnterPhase(phase);
+        Progress01 = 1f - left / _config.sectorDuration;
 
         TickEvents();
     }
@@ -94,34 +123,31 @@ public class SectorDirector : MonoBehaviour
         SectorIndex = index;
         CurrentPhase = Phase.Flight;
         EndEvents();
-        _defIndex = PickSector(index);
-        // Первый сектор не объявляем: в эти секунды на экране стартовая подсказка управления.
-        if (index > 0)
-            Announce(L10n.GetFormatted("sector_title", index + 1, L10n.Get(Def.nameKey) ?? Def.id),
-                "SECTOR " + (index + 1), Palette.ScoreText, 3.4f);
+        _phaseStart = GameManager.Instance.RunTime;
+        _defIndex = _nextDefIndex >= 0 ? _nextDefIndex : PickSector(index, -1);
+        _nextDefIndex = PickSector(index + 1, _defIndex);
     }
 
-    private int PickSector(int index)
+    private int PickSector(int index, int previous)
     {
         int count = _config.sectors.Length;
         if (index < _config.fixedOpeningSectors) return index % count;
         if (count == 1) return 0;
         // Любой, кроме предыдущего
-        int pick = Random.Range(0, _defIndex >= 0 ? count - 1 : count);
-        return _defIndex >= 0 && pick >= _defIndex ? pick + 1 : pick;
+        int pick = Random.Range(0, previous >= 0 ? count - 1 : count);
+        return previous >= 0 && pick >= previous ? pick + 1 : pick;
     }
 
     private void EnterPhase(Phase phase)
     {
         CurrentPhase = phase;
+        _phaseStart = GameManager.Instance.RunTime;
         if (phase == Phase.Event) StartEvents();
         else EndEvents();
         if (phase == Phase.Breather)
         {
-            bool restored = PickupManager.Instance != null && PickupManager.Instance.RestoreShield(_config.breatherShield);
-            if (restored) AudioManager.Instance?.PlayPickup();
-            if (restored) Announce(L10n.Get("sector_breather_shield"), "SHIELD RESTORED", Palette.PickupShield, 3.4f);
-            else Announce(L10n.Get("sector_breather"), "BREATHER", Palette.ScoreText, 3.4f);
+            ShieldRestored = PickupManager.Instance != null && PickupManager.Instance.RestoreShield(_config.breatherShield);
+            if (ShieldRestored) AudioManager.Instance?.PlayPickup();
         }
     }
 
@@ -133,15 +159,6 @@ public class SectorDirector : MonoBehaviour
         AddEvent(main);
         if (_config.doubleEventEvery > 0 && (SectorIndex + 1) % _config.doubleEventEvery == 0)
             AddEvent(main == SectorEvent.Salvo ? SectorEvent.Wall : SectorEvent.Salvo);
-
-        string key = main switch
-        {
-            SectorEvent.Wall => "event_wall",
-            SectorEvent.Salvo => "event_salvo",
-            SectorEvent.SideStream => "event_stream",
-            _ => "event_giants",
-        };
-        Announce(L10n.Get(key), "WARNING!", Palette.WarningRed, 4.2f);
     }
 
     private void AddEvent(SectorEvent kind)
@@ -198,13 +215,5 @@ public class SectorDirector : MonoBehaviour
             }
             if (--e.left <= 0) _events.RemoveAt(i);
         }
-    }
-
-    private static void Announce(string text, string fallback, Color color, float size)
-    {
-        var ship = ShipController.Instance;
-        if (ship == null || FloatingTextPool.Instance == null) return;
-        FloatingTextPool.Instance.Spawn(ship.transform.position + Vector3.up * 3f,
-            string.IsNullOrEmpty(text) ? fallback : text, color, size, 1.8f, ship.transform);
     }
 }

@@ -62,6 +62,7 @@ public class SectorDef
 {
     public string id;                       // уходит в аналитику
     [Tooltip("Ключ GameTexts: название сектора")] public string nameKey;
+    [Tooltip("Белый силуэт на прозрачном: Assets/New UI/SectorIcons")] public Sprite icon;
     public SectorEvent sectorEvent;
     [Tooltip("Множитель потока и лимита астероидов")] public float asteroidFlow = 1f;
     [Tooltip("Прибавка к доле крупных астероидов")] public float bigChanceBonus;
