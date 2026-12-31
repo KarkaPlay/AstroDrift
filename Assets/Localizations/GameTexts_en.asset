@@ -458,6 +458,22 @@ MonoBehaviour:
     m_Localized: 'OVERDRIVE: RAM!'
     m_Metadata:
       m_Items: []
+  - m_Id: 42116226636320001
+    m_Localized: OVERDRIVE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320002
+    m_Localized: CHAIN YOUR HITS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320003
+    m_Localized: COOLING DOWN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42116226636320004
+    m_Localized: RAM EVERYTHING!
+    m_Metadata:
+      m_Items: []
   - m_Id: 9871734915194885
     m_Localized: HOLD LEFT
     m_Metadata:
