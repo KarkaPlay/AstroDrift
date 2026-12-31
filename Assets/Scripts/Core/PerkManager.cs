@@ -151,6 +151,7 @@ public class PerkManager : MonoBehaviour
             (pool[i], pool[j]) = (pool[j], pool[i]);
             result[i] = pool[i];
         }
+        if (config.guaranteeUpgradeOffer) EnsureUpgradeOffer(result, pool);
         return result;
     }
 
@@ -260,6 +261,21 @@ public class PerkManager : MonoBehaviour
         for (int i = 0; i < perks.Length; i++)
             if (perks[i].id == id) return perks[i].valuePerStack;
         return 0f;
+    }
+
+    /// <summary>Если среди карт только новые модули, одна случайная меняется на улучшение установленного.
+    /// В pool первые offers.Length элементов — это сами карты, дальше невыбранные.</summary>
+    private void EnsureUpgradeOffer(PerkDefinition[] offers, List<PerkDefinition> pool)
+    {
+        if (offers.Length == 0) return;
+        for (int i = 0; i < offers.Length; i++)
+            if (Stacks(offers[i].id) > 0) return;
+
+        var upgrades = new List<PerkDefinition>();
+        for (int i = offers.Length; i < pool.Count; i++)
+            if (Stacks(pool[i].id) > 0) upgrades.Add(pool[i]);
+        if (upgrades.Count > 0)
+            offers[Random.Range(0, offers.Length)] = upgrades[Random.Range(0, upgrades.Count)];
     }
 
     /// <summary>Сколько разных модулей установлено в этом забеге.</summary>

@@ -72,7 +72,7 @@ MonoBehaviour:
   overdriveDuration: 4
   noviceShieldRuns: 5
   noviceShieldCharges: 2
-  levelUpScoreThresholds: c800000058020000dc050000a00f0000401f0000b0360000f0550000007d0000e0ab0000
+  levelUpScoreThresholds: c8000000f4010000e80300006c070000e40c00007c1500001c250000803e0000a8610000a08c0000
   levelUpTailGrowth: 2000
   startShieldDailyRewarded: 1
   startShieldUnlockPilotLevel: 3
