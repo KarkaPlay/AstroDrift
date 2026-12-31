@@ -12,6 +12,10 @@ public static class Palette
     public static readonly Color StarFar = Hex("#2E2E2E");
     public static readonly Color StarNear = Hex("#4A4A4A");
 
+    // Бронированный камень: холодная сталь со светлым краем
+    public static readonly Color Armor = Hex("#53606E");
+    public static readonly Color ArmorEdge = Hex("#C4D0DB");
+
     // Игрок и его атака
     public static readonly Color Ship = Hex("#FFFFFF");
     public static readonly Color Bullet = Hex("#FFD700");

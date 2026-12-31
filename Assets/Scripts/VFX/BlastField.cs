@@ -76,7 +76,7 @@ public class BlastField : MonoBehaviour
         if (radius <= 0f) return;
         ShowFlash(pos, radius, Palette.Gold);
         ParticlePool.Instance?.Burst(pos, Palette.Gold, 16, 6f, 12f, 0.5f, 0.12f, 0.28f);
-        int chain = Mathf.Max(1, _config.modules.maxBlastChain);
+        int chain = Mathf.Max(1, _config.modules.maxBlastChain + _config.modules.killBlastExtraChain);
         Physics2D.OverlapCircle(pos, radius, _filter, _hits);
         for (int i = 0; i < _hits.Count; i++)
         {
@@ -88,11 +88,36 @@ public class BlastField : MonoBehaviour
         }
     }
 
+    /// <summary>Взрывной камень: опасен всем, и кораблю тоже. Убитое им даёт очки, но не заряжает форсаж.</summary>
+    public void ExplodeHazard(Vector2 pos, float radius, int damage)
+    {
+        ShowFlash(pos, radius, Palette.Missile);
+        ParticlePool.Instance?.Burst(pos, Palette.Missile, 10, 3f, 6f, 0.4f, 0.1f, 0.22f);
+        AudioManager.Instance?.PlayBigExplosion();
+        Physics2D.OverlapCircle(pos, radius, _filter, _hits);
+        for (int i = 0; i < _hits.Count; i++)
+        {
+            if (_hits[i] == null) continue;
+            var asteroid = _hits[i].GetComponentInParent<Asteroid>();
+            if (asteroid != null)
+            {
+                if (asteroid.Age >= _config.modules.blastMinTargetAge)
+                    asteroid.Hit(damage, asteroid.transform.position, 1);
+                continue;
+            }
+            var missile = _hits[i].GetComponentInParent<Missile>();
+            if (missile != null) { missile.Hit(damage, missile.transform.position, 1); continue; }
+            var ship = _hits[i].GetComponentInParent<ShipController>();
+            if (ship != null && !ship.IsDead && !ship.IsInvulnerable && GameManager.Instance != null)
+                GameManager.Instance.OnShipHit(ship, null, "explosive_rock");
+        }
+    }
+
     private void OnAsteroidDestroyed(Vector3 pos, AsteroidSize size, int chain)
     {
         var perks = PerkManager.Instance;
         int level = perks != null ? perks.KillBlastLevel : 0;
-        if (level <= 0 || chain >= _config.modules.maxBlastChain) return;
+        if (level <= 0 || chain >= _config.modules.maxBlastChain + (level > 2 ? _config.modules.killBlastExtraChain : 0)) return;
         float radius = level > 1 ? _config.modules.killBlastRadiusLevel2 : _config.modules.killBlastRadius;
         Enqueue(pos, radius, _config.modules.killBlastDamage, chain + 1, level > 1, _config.modules.killBlastDelay);
     }

@@ -25,5 +25,7 @@ public class PerkDefinition : ScriptableObject
     public bool featuredFirst;
     [Tooltip("Описание для второго и следующих уровней. Пусто = то же, что desc")]
     public LocalizedString descNextLevel;
+    [Tooltip("Описание сверхуровня. Пусто = то же, что для следующего уровня")]
+    public LocalizedString descOvercharge;
     public float valuePerStack;         // +0.20 / −0.15 / +0.25 / +0.50 / +2.0с / +0.25 / −0.40 / +1
 }

@@ -14,6 +14,8 @@ public class PerkConfig : ScriptableObject
     public int maxModulesPerRun = 5;
     [Tooltip("Среди карт всегда есть улучшение уже установленного модуля, пока его можно улучшать: модуль реально довести до максимума за забег")]
     public bool guaranteeUpgradeOffer = true;
+    [Tooltip("Сверхуровни: когда все места заняты и модули собраны, каждый можно усилить ещё на столько уровней. У развилки это второй её вариант. 0 = выключено")]
+    public int overchargeLevels = 1;
     public int stubScoreBonus = 5000;   // пустой пул: очки, если щит уже есть (без оверлея, без фриза)
     [Tooltip("Пустой пул (сборка готова): до скольких ударов восстанавливается щит. 0 = всегда очки")]
     public int fullBuildShield = 0;
@@ -43,6 +45,25 @@ public class ModuleTuning
     public int killBlastDamage = 1;
     public float killBlastDelay = 0.08f;
 
+    [Tooltip("Сверхуровень: сколько звеньев добавляется к цепочке взрывов")] public int killBlastExtraChain = 1;
+
+    [Header("Рикошет: уровень = число отскоков")]
+    [Tooltip("Как далеко снаряд ищет следующую цель")] public float ricochetRange = 6f;
+    [Tooltip("Пробивающий снаряд отскакивает не позже чем после стольких целей, иначе «Сквозной калибр» не отскочил бы никогда")]
+    public int ricochetAfterPierced = 2;
+
+    [Header("Реактор риска")]
+    [Tooltip("Сколько усиленных залпов даёт пролёт за каждый уровень модуля. Запас не копится")] public int reactorSalvosPerLevel = 3;
+    [Tooltip("Прибавка к урону усиленного снаряда")] public int reactorBonusDamage = 2;
+    public int reactorPierce = 2;
+    [Tooltip("Во сколько раз усиленный снаряд крупнее")] public float reactorScale = 1.7f;
+
+    [Header("Дрон-ведомый: уровень = число дронов")]
+    [Tooltip("Во сколько раз реже корабля стреляет каждый дрон")] public float droneInterval = 3f;
+    public float droneRange = 6.5f;
+    public float droneOrbitRadius = 1.05f;
+    [Tooltip("Градусов в секунду")] public float droneOrbitSpeed = 110f;
+
     [Header("Взрывы: общие ограничения")]
     [Tooltip("Сколько звеньев в цепочке взрывов. Взрыв последнего звена новых взрывов не вызывает")] public int maxBlastChain = 2;
     [Tooltip("Камни моложе этого возраста взрыв не задевает (свежие осколки), сек")] public float blastMinTargetAge = 0.25f;
@@ -54,7 +75,8 @@ public enum PerkId
     BulletSpeed, FireRate, TurnSpeed, BiggerBullets,
     ComboExtension, ScoreMultiplier, MissileJammer, Piercing,
     // Новые — только в конец: номера записаны в ассетах. Имена совпадают с id в PilotProgressConfig.
-    SideGuns, ExplosionOnKill, CalibratorBlast, CalibratorLance
+    SideGuns, ExplosionOnKill, CalibratorBlast, CalibratorLance,
+    Ricochet, NearMissReactor, WingDrone
 }
 
 public enum Rarity { Common, Rare }

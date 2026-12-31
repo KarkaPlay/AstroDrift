@@ -159,6 +159,9 @@ public class Bootstrap : MonoBehaviour
         // Оружие корабля
         var weapon = ship.gameObject.AddComponent<ShipWeapon>();
         weapon.Init(config, ship, poolParent);
+        var drones = new GameObject("WingDrones");
+        drones.transform.SetParent(poolParent);
+        drones.AddComponent<DroneWing>().Init(ship, weapon);
         ship.gameObject.AddComponent<ShipAura>(); // щит и форсаж видны на корабле (v1.11)
 
         // Форсаж на весь экран: фон и линии скорости в мире, шкала и рамка в канвасе HUD.

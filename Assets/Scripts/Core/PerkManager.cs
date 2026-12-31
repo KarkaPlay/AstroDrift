@@ -146,6 +146,9 @@ public class PerkManager : MonoBehaviour
             pool.Add(p);
         }
 
+        // Обычных карт не хватает: сборка готова или почти готова, дальше растут сверхуровни.
+        OverchargeOffered = slotsFull && pool.Count < config.offerCount && AddOvercharges(pool);
+
         int offerCount = Mathf.Min(config.offerCount, pool.Count);
         var result = new PerkDefinition[offerCount];
         for (int i = 0; i < offerCount; i++)
@@ -158,6 +161,34 @@ public class PerkManager : MonoBehaviour
         if (config.guaranteeUpgradeOffer) EnsureUpgradeOffer(result, pool);
         CompleteFork(result, pool);
         return result;
+    }
+
+    /// <summary>Среди последних предложенных карт могли быть сверхуровни (строка в окне выбора).</summary>
+    public bool OverchargeOffered { get; private set; }
+
+    /// <summary>Сверхуровни собранных модулей; у модуля с развилкой это её второй вариант.</summary>
+    private bool AddOvercharges(List<PerkDefinition> pool)
+    {
+        int before = pool.Count;
+        if (config.overchargeLevels <= 0) return false;
+        foreach (var p in config.perks)
+        {
+            int st = Stacks(p.id);
+            bool available = p.requires != null
+                ? st == 0 && ForkTaken(p.requires)
+                : st >= p.maxStacks && st < p.maxStacks + config.overchargeLevels && !HasFork(p);
+            if (available) pool.Add(p);
+        }
+        return pool.Count > before;
+    }
+
+    /// <summary>Описание карты для того уровня, который игрок получит.</summary>
+    public UnityEngine.Localization.LocalizedString DescriptionFor(PerkDefinition perk)
+    {
+        int st = Stacks(perk.id);
+        if (st >= perk.maxStacks && perk.descOvercharge != null && !perk.descOvercharge.IsEmpty) return perk.descOvercharge;
+        if (st > 0 && perk.descNextLevel != null && !perk.descNextLevel.IsEmpty) return perk.descNextLevel;
+        return perk.desc;
     }
 
     /// <summary>Выбор карты игроком: стак+1, модификаторы пересчитаны, разморозка мгновенная.</summary>
@@ -269,11 +300,21 @@ public class PerkManager : MonoBehaviour
     /// <summary>Радиус взрыва в точке попадания; 0 = снаряд не взрывается.</summary>
     public float ImpactBlastRadius => Stacks(PerkId.CalibratorBlast) > 0 ? config.modules.impactBlastRadius : 0f;
 
-    /// <summary>Боковые пушки: 1 = пара по бортам, 2 = ещё и кормовая.</summary>
+    /// <summary>Боковые пушки: 1 = пара по бортам, 2 = ещё и кормовая, 3 = ещё две вперёд наискось.</summary>
     public int SideGunLevel => Stacks(PerkId.SideGuns);
 
-    /// <summary>Взрывной заряд: 1 = взрыв при уничтожении, 2 = шире и сбивает ракеты.</summary>
+    /// <summary>Взрывной заряд: 1 = взрыв при уничтожении, 2 = шире и сбивает ракеты, 3 = цепочка длиннее.</summary>
     public int KillBlastLevel => Stacks(PerkId.ExplosionOnKill);
+
+    /// <summary>Рикошет: сколько раз снаряд отскакивает к следующей цели.</summary>
+    public int RicochetCount => Stacks(PerkId.Ricochet);
+
+    /// <summary>Реактор: сколько усиленных залпов даёт пролёт впритирку; 0 = модуля нет.</summary>
+    public int ReactorSalvos => Stacks(PerkId.NearMissReactor) * config.modules.reactorSalvosPerLevel;
+
+    public int DroneCount => Stacks(PerkId.WingDrone);
+
+    public ModuleTuning Tuning => config.modules;
 
     private float PerkValue(PerkId id)
     {
@@ -329,6 +370,9 @@ public class PerkManager : MonoBehaviour
     /// <summary>Перк улучшает уже установленный модуль и нового места не занимает.</summary>
     public bool IsUpgrade(PerkDefinition perk)
         => perk != null && (perk.requires != null ? Stacks(perk.requires.id) > 0 : Stacks(perk.id) > 0);
+
+    private bool HasFork(PerkDefinition module)
+        => System.Array.Exists(config.perks, p => p.requires == module);
 
     private bool ForkTaken(PerkDefinition module)
     {

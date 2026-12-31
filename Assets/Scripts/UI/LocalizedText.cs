@@ -74,6 +74,17 @@ public static class L10n
     {
         string s = Get(key);
         if (s == null) return null;
-        return args != null && args.Length > 0 ? string.Format(s, args) : s;
+        if (args == null || args.Length == 0) return s;
+        try
+        {
+            return string.Format(s, args);
+        }
+        catch (System.FormatException)
+        {
+            // Перевод просит больше подстановок, чем даёт код: текст возьмёт запасной вариант,
+            // а вызывающий код (например, показ плашки) не оборвётся на полпути.
+            UnityEngine.Debug.LogWarning($"[L10n] {key}: подстановки не совпали с переводом «{s}».");
+            return null;
+        }
     }
 }
